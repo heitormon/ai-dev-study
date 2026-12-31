@@ -7,13 +7,13 @@ Base URL for local runs: `http://127.0.0.1:8080`.
 | Name | Default | Meaning |
 |---|---|---|
 | `MICRONAUT_SERVER_PORT` | `8080` | Listen port |
-| `WEBHOOK_DATA_DIR` | `./data` | Directory for event JSON files |
+| `MONGODB_URI` | `mongodb://127.0.0.1:27017/inbox` | MongoDB connection string. The path is the database name |
 | `webhook.rate-limit.max-requests` | `5` | New deliveries allowed per source per window |
 | `webhook.rate-limit.window` | `10s` | Fixed window length |
 
 ## `GET /health`
 
-Returns Micronaut health JSON. A live process reports `UP`.
+Returns Micronaut health JSON. A live process reports `UP` when MongoDB answers a ping. If MongoDB is unreachable, health is not `UP`.
 
 ## `POST /webhooks/{source}`
 

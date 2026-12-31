@@ -44,7 +44,7 @@ Each AI-development concern maps to a file in this project.
 - The Feature Map is [`features/README.md`](.cursor/skills/verify-webhook-inbox/features/README.md). It lists health, ingest, query, and rate limit from the user path.
 - The docs follow Diátaxis. Read the [inbox tutorial](README.md) to receive one webhook. Read [Verify a change](docs/howto-verify.md) to drive the live app. Look up routes in [HTTP reference](docs/reference.md). Read [Inbox design](docs/explanation.md) for the ingest rules.
 - Architecture is a failing test. [`ArchitectureTest`](src/test/java/study/webhook/ArchitectureTest.java) keeps `domain`, `port`, `application`, `http`, `config`, and `infrastructure` in their package roles. The same class rejects `Optional` as a method parameter.
-- Tests split by role. Domain tests call the types. Application tests mock `EventStore` and `RateLimiter`. Infrastructure tests cover `FileEventStore` and `FixedWindowRateLimiter`. `./mvnw test` runs those unit and architecture tests. `./mvnw verify` also runs `InboxApiIT` against the embedded HTTP server.
+- Tests split by role. Domain tests call the types. Application tests mock `EventStore` and `RateLimiter`. Infrastructure tests cover `MongoEventStore` and `FixedWindowRateLimiter`. `./mvnw test` runs those unit and architecture tests. `./mvnw verify` also runs `InboxApiIT` against the embedded HTTP server.
 
 ## What the runs taught
 

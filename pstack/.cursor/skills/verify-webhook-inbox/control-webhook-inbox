@@ -13,13 +13,16 @@ import sys
 import time
 import urllib.error
 import urllib.request
+import uuid
 from pathlib import Path
+from urllib.parse import urlparse, urlunparse
 
 ROOT = Path(__file__).resolve().parents[3]
 ARTIFACTS = ROOT / "artifacts" / "verify-webhook-inbox"
 STATE_PATH = ARTIFACTS / "state.json"
 LOG_PATH = ARTIFACTS / "server.log"
 DEFAULT_JAVA_HOME = Path.home() / ".sdkman/candidates/java/25.0.5.0+8-zulu"
+DEFAULT_MONGO_URI = "mongodb://127.0.0.1:27017/inbox"
 
 
 def die(message: str, hint: str, code: int = 1) -> None:
@@ -112,6 +115,25 @@ def pid_alive(pid: int) -> bool:
         return False
 
 
+def mongo_target(run_id: str) -> tuple[str, str, str, int]:
+    raw = os.environ.get("MONGODB_URI", DEFAULT_MONGO_URI)
+    parsed = urlparse(raw)
+    host = parsed.hostname or "127.0.0.1"
+    port = parsed.port or 27017
+    database = "inbox_verify_" + run_id
+    netloc = parsed.netloc or ("%s:%s" % (host, port))
+    uri = urlunparse((parsed.scheme or "mongodb", netloc, "/" + database, "", parsed.query, ""))
+    return uri, database, host, port
+
+
+def mongo_reachable(host: str, port: int) -> bool:
+    try:
+        with socket.create_connection((host, port), timeout=1.0):
+            return True
+    except OSError:
+        return False
+
+
 def cmd_launch(args) -> None:
     ARTIFACTS.mkdir(parents=True, exist_ok=True)
     if STATE_PATH.exists():
@@ -123,12 +145,16 @@ def cmd_launch(args) -> None:
             )
     jar = find_jar()
     port = args.port or free_port()
-    run_id = args.run_id or str(int(time.time()))
-    data_dir = Path(args.data_dir) if args.data_dir else ARTIFACTS / ("data-" + run_id)
-    data_dir.mkdir(parents=True, exist_ok=True)
+    run_id = args.run_id or ("%s-%s" % (int(time.time()), uuid.uuid4().hex[:8]))
+    mongo_uri, database, mongo_host, mongo_port = mongo_target(run_id)
+    if not mongo_reachable(mongo_host, mongo_port):
+        die(
+            "Mongo is not reachable at %s:%s." % (mongo_host, mongo_port),
+            "Start Mongo with: docker compose up -d",
+        )
     env = os.environ.copy()
     env["MICRONAUT_SERVER_PORT"] = str(port)
-    env["WEBHOOK_DATA_DIR"] = str(data_dir)
+    env["MONGODB_URI"] = mongo_uri
     log_file = LOG_PATH.open("w")
     process = subprocess.Popen(
         [java_bin(), "-jar", str(jar)],
@@ -155,7 +181,8 @@ def cmd_launch(args) -> None:
                     "pid": process.pid,
                     "port": port,
                     "baseUrl": base_url,
-                    "dataDir": str(data_dir),
+                    "database": database,
+                    "mongoUri": mongo_uri,
                     "jar": str(jar),
                     "runId": run_id,
                     "log": str(LOG_PATH),
@@ -177,7 +204,7 @@ def cmd_doctor(args) -> None:
         "pid": pid,
         "alive": pid_alive(pid),
         "baseUrl": state["baseUrl"],
-        "dataDir": state["dataDir"],
+        "database": state["database"],
         "health": None,
         "ok": False,
     }
@@ -305,8 +332,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     launch = sub.add_parser("launch", help="Package is assumed. Start an isolated inbox.")
     launch.add_argument("--port", type=int, help="Listen port. Default: a free local port.")
-    launch.add_argument("--data-dir", help="Event directory. Default: artifacts/verify-webhook-inbox/data-<run-id>.")
-    launch.add_argument("--run-id", help="Suffix for the default data directory.")
+    launch.add_argument("--run-id", help="Suffix for the Mongo database inbox_verify_<run-id>.")
     launch.set_defaults(func=cmd_launch)
 
     doctor = sub.add_parser("doctor", help="Check that the recorded instance is alive and healthy.")

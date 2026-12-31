@@ -5,6 +5,7 @@ This directory is the maintained source for verifying the user-facing HTTP behav
 ## Baseline preconditions
 
 - Build with `./mvnw -DskipTests package` on JDK 25.
+- Start MongoDB with `docker compose up -d`.
 - Launch with `python3 .cursor/skills/verify-webhook-inbox/control-webhook-inbox launch`.
 - Run `doctor` and require `"ok": true`.
 - Drive only the instance recorded in `artifacts/verify-webhook-inbox/state.json`.
