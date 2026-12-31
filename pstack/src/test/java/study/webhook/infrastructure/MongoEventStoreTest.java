@@ -1,14 +1,14 @@
 package study.webhook.infrastructure;
 
-import io.micronaut.json.JsonMapper;
+import com.mongodb.client.MongoClient;
+import com.mongodb.client.MongoClients;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
-import study.webhook.config.WebhookConfig;
 import study.webhook.domain.DeliveryId;
 import study.webhook.domain.SourceId;
 import study.webhook.domain.StoredEvent;
 
-import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -17,14 +17,27 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class FileEventStoreTest {
+class MongoEventStoreTest {
 
-    @TempDir
-    Path dataDir;
+    private MongoClient client;
+    private String uri;
+    private MongoEventStore store;
+
+    @BeforeEach
+    void setUp() {
+        String database = "inbox_store_" + UUID.randomUUID().toString().replace("-", "");
+        uri = MongoTestSupport.uriFor(database);
+        client = MongoClients.create(uri);
+        store = new MongoEventStore(client, uri);
+    }
+
+    @AfterEach
+    void tearDown() {
+        client.close();
+    }
 
     @Test
     void savedEventCanBeReadByIdAndDelivery() {
-        FileEventStore store = store();
         StoredEvent event = event("github", "d1", "2026-12-31T03:00:00Z");
 
         store.saveNew(event);
@@ -35,7 +48,6 @@ class FileEventStoreTest {
 
     @Test
     void saveNewKeepsTheOriginalEventForTheSameDelivery() {
-        FileEventStore store = store();
         StoredEvent first = event("github", "same", "2026-12-31T03:00:00Z");
         StoredEvent second = event("github", "same", "2026-12-31T03:01:00Z");
 
@@ -47,11 +59,11 @@ class FileEventStoreTest {
     }
 
     @Test
-    void aNewStoreRebuildsEventsFromDisk() {
+    void aNewStoreStillSeesPreviouslySavedEvents() {
         StoredEvent event = event("github", "d1", "2026-12-31T03:00:00Z");
-        store().saveNew(event);
+        store.saveNew(event);
 
-        FileEventStore rebuilt = store();
+        MongoEventStore rebuilt = new MongoEventStore(client, uri);
 
         assertEquals(event, rebuilt.findById(event.eventId()).orElseThrow());
         assertEquals(List.of(event), rebuilt.list(SourceId.parse("github")));
@@ -59,7 +71,6 @@ class FileEventStoreTest {
 
     @Test
     void listFiltersBySourceNewestFirst() {
-        FileEventStore store = store();
         StoredEvent older = event("github", "a1", "2026-12-31T03:00:00Z");
         StoredEvent newer = event("github", "a2", "2026-12-31T03:01:00Z");
         store.saveNew(older);
@@ -68,12 +79,6 @@ class FileEventStoreTest {
 
         assertEquals(List.of(newer, older), store.list(SourceId.parse("github")));
         assertTrue(store.list(SourceId.parse("missing")).isEmpty());
-    }
-
-    private FileEventStore store() {
-        WebhookConfig config = new WebhookConfig();
-        config.setDataDir(dataDir.toString());
-        return new FileEventStore(config, JsonMapper.createDefault());
     }
 
     private static StoredEvent event(String source, String deliveryId, String receivedAt) {

@@ -8,8 +8,11 @@ import io.micronaut.http.client.HttpClient;
 import io.micronaut.http.client.annotation.Client;
 import io.micronaut.http.client.exceptions.HttpClientResponseException;
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
+import io.micronaut.test.support.TestPropertyProvider;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
+import study.webhook.infrastructure.MongoTestSupport;
 
 import java.util.List;
 import java.util.Map;
@@ -21,14 +24,22 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @MicronautTest
-@Property(name = "webhook.data-dir", value = "target/test-data/inbox-api")
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @Property(name = "webhook.rate-limit.max-requests", value = "5")
 @Property(name = "webhook.rate-limit.window", value = "10s")
-class InboxApiIT {
+class InboxApiIT implements TestPropertyProvider {
+
+    private static final String DATABASE =
+            "inbox_it_" + UUID.randomUUID().toString().replace("-", "");
 
     @Inject
     @Client("/")
     HttpClient client;
+
+    @Override
+    public Map<String, String> getProperties() {
+        return Map.of("mongodb.uri", MongoTestSupport.uriFor(DATABASE));
+    }
 
     @Test
     void ingestCreatesAnEventThatCanBeReadBack() {
