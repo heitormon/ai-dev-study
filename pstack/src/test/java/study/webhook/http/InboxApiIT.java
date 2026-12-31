@@ -1,0 +1,199 @@
+package study.webhook.http;
+
+import io.micronaut.context.annotation.Property;
+import io.micronaut.http.HttpRequest;
+import io.micronaut.http.HttpResponse;
+import io.micronaut.http.HttpStatus;
+import io.micronaut.http.client.HttpClient;
+import io.micronaut.http.client.annotation.Client;
+import io.micronaut.http.client.exceptions.HttpClientResponseException;
+import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
+import jakarta.inject.Inject;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+@MicronautTest
+@Property(name = "webhook.data-dir", value = "target/test-data/inbox-api")
+@Property(name = "webhook.rate-limit.max-requests", value = "5")
+@Property(name = "webhook.rate-limit.window", value = "10s")
+class InboxApiIT {
+
+    @Inject
+    @Client("/")
+    HttpClient client;
+
+    @Test
+    void ingestCreatesAnEventThatCanBeReadBack() {
+        String source = uniqueSource("create");
+        String deliveryId = "deliv-create-1";
+        Map<String, Object> payload = Map.of("action", "opened", "n", 1);
+
+        HttpResponse<EventResponse> created = client.toBlocking().exchange(
+                ingestRequest(source, deliveryId, payload),
+                EventResponse.class
+        );
+
+        assertEquals(HttpStatus.CREATED, created.getStatus());
+        EventResponse event = created.body();
+        assertEquals(source, event.source());
+        assertEquals(deliveryId, event.deliveryId());
+        assertEquals("opened", event.payload().get("action"));
+
+        EventResponse fetched = client.toBlocking().retrieve(
+                HttpRequest.GET("/events/" + event.id()),
+                EventResponse.class
+        );
+        assertEquals(event.id(), fetched.id());
+        assertEquals(deliveryId, fetched.deliveryId());
+    }
+
+    @Test
+    void duplicateDeliveryReturnsTheOriginalEvent() {
+        String source = uniqueSource("dup");
+        Map<String, Object> payload = Map.of("action", "retry");
+
+        EventResponse first = client.toBlocking().retrieve(
+                ingestRequest(source, "same-delivery", payload),
+                EventResponse.class
+        );
+        HttpResponse<EventResponse> second = client.toBlocking().exchange(
+                ingestRequest(source, "same-delivery", payload),
+                EventResponse.class
+        );
+
+        assertEquals(HttpStatus.OK, second.getStatus());
+        assertEquals(first.id(), second.body().id());
+    }
+
+    @Test
+    void listFiltersBySource() {
+        String sourceA = uniqueSource("lista");
+        String sourceB = uniqueSource("listb");
+        client.toBlocking().retrieve(ingestRequest(sourceA, "a1", Map.of("k", "a")), EventResponse.class);
+        client.toBlocking().retrieve(ingestRequest(sourceB, "b1", Map.of("k", "b")), EventResponse.class);
+
+        List<EventResponse> onlyA = client.toBlocking().retrieve(
+                HttpRequest.GET("/events?source=" + sourceA),
+                io.micronaut.core.type.Argument.listOf(EventResponse.class)
+        );
+
+        assertEquals(1, onlyA.size());
+        assertEquals(sourceA, onlyA.getFirst().source());
+        assertNotEquals(sourceB, onlyA.getFirst().source());
+
+        List<EventResponse> all = client.toBlocking().retrieve(
+                HttpRequest.GET("/events"),
+                io.micronaut.core.type.Argument.listOf(EventResponse.class)
+        );
+        assertTrue(all.stream().anyMatch(event -> event.source().equals(sourceA)));
+        assertTrue(all.stream().anyMatch(event -> event.source().equals(sourceB)));
+    }
+
+    @Test
+    void invalidSourceIsRejectedAtTheBoundary() {
+        HttpClientResponseException error = assertThrows(
+                HttpClientResponseException.class,
+                () -> client.toBlocking().exchange(
+                        ingestRequest("GitHub", "d1", Map.of("ok", true)),
+                        EventResponse.class
+                )
+        );
+        assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
+        ApiError body = error.getResponse().getBody(ApiError.class).orElseThrow();
+        assertEquals("invalid_request", body.code());
+    }
+
+    @Test
+    void invalidDeliveryIdIsRejectedAtTheBoundary() {
+        String source = uniqueSource("baddeliv");
+        HttpClientResponseException error = assertThrows(
+                HttpClientResponseException.class,
+                () -> client.toBlocking().exchange(
+                        ingestRequest(source, "../escape-probe", Map.of("ok", true)),
+                        EventResponse.class
+                )
+        );
+        assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
+        ApiError body = error.getResponse().getBody(ApiError.class).orElseThrow();
+        assertEquals("invalid_request", body.code());
+    }
+
+    @Test
+    void missingEventReturnsNotFound() {
+        String missing = UUID.randomUUID().toString();
+        HttpClientResponseException error = assertThrows(
+                HttpClientResponseException.class,
+                () -> client.toBlocking().retrieve(HttpRequest.GET("/events/" + missing), EventResponse.class)
+        );
+        assertEquals(HttpStatus.NOT_FOUND, error.getStatus());
+    }
+
+    @Test
+    void sixthNewDeliveryInTheWindowIsRateLimited() {
+        String source = uniqueSource("limit");
+        for (int i = 1; i <= 5; i++) {
+            HttpResponse<EventResponse> response = client.toBlocking().exchange(
+                    ingestRequest(source, "d" + i, Map.of("i", i)),
+                    EventResponse.class
+            );
+            assertEquals(HttpStatus.CREATED, response.getStatus());
+        }
+
+        HttpClientResponseException error = assertThrows(
+                HttpClientResponseException.class,
+                () -> client.toBlocking().exchange(
+                        ingestRequest(source, "d6", Map.of("i", 6)),
+                        EventResponse.class
+                )
+        );
+        assertEquals(HttpStatus.TOO_MANY_REQUESTS, error.getStatus());
+        assertTrue(error.getResponse().getHeaders().contains("Retry-After"));
+        ApiError body = error.getResponse().getBody(ApiError.class).orElseThrow();
+        assertEquals("rate_limited", body.code());
+    }
+
+    @Test
+    void duplicateDoesNotConsumeRateLimitQuota() {
+        String source = uniqueSource("duplimit");
+        client.toBlocking().retrieve(ingestRequest(source, "same", Map.of("n", 1)), EventResponse.class);
+        for (int i = 0; i < 5; i++) {
+            HttpResponse<EventResponse> duplicate = client.toBlocking().exchange(
+                    ingestRequest(source, "same", Map.of("n", 1)),
+                    EventResponse.class
+            );
+            assertEquals(HttpStatus.OK, duplicate.getStatus());
+        }
+        HttpResponse<EventResponse> nextNew = client.toBlocking().exchange(
+                ingestRequest(source, "other", Map.of("n", 2)),
+                EventResponse.class
+        );
+        assertEquals(HttpStatus.CREATED, nextNew.getStatus());
+    }
+
+    @Test
+    void healthReportsUp() {
+        String body = client.toBlocking().retrieve("/health");
+        assertTrue(body.contains("UP"));
+    }
+
+    private static HttpRequest<Map<String, Object>> ingestRequest(
+            String source,
+            String deliveryId,
+            Map<String, Object> payload
+    ) {
+        return HttpRequest.POST("/webhooks/" + source, payload)
+                .header("X-Delivery-Id", deliveryId);
+    }
+
+    private static String uniqueSource(String prefix) {
+        return prefix + UUID.randomUUID().toString().replace("-", "").substring(0, 8);
+    }
+}

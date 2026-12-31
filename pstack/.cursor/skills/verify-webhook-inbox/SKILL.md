@@ -1,0 +1,78 @@
+---
+name: verify-webhook-inbox
+description: Drive the Micronaut webhook inbox over HTTP, capture JSON evidence, and prove ingest, query, rate limit, and health. Use when verifying this repo, reproducing an inbox bug, or checking a change against the live API.
+---
+
+# Verify webhook inbox
+
+This skill drives the real Micronaut process. A passing `./mvnw test` is not a substitute for these commands.
+
+The CLI is `.cursor/skills/verify-webhook-inbox/control-webhook-inbox`. Run it with `python3`. Every command prints JSON.
+
+Read [features/README.md](features/README.md) before driving a feature.
+
+## Launch
+
+Build once per checkout change:
+
+```bash
+export JAVA_HOME="$HOME/.sdkman/candidates/java/25.0.5.0+8-zulu"
+./mvnw -DskipTests package
+```
+
+Start an isolated instance:
+
+```bash
+python3 .cursor/skills/verify-webhook-inbox/control-webhook-inbox launch
+```
+
+Ready means `GET /health` returns `"status":"UP"`. Launch writes `artifacts/verify-webhook-inbox/state.json` with pid, port, base URL, and data directory. Each launch uses its own `WEBHOOK_DATA_DIR`.
+
+Do not drive an instance this run did not start. Two launches need two data directories. The CLI refuses a second launch while the recorded pid is alive.
+
+## Doctor
+
+```bash
+python3 .cursor/skills/verify-webhook-inbox/control-webhook-inbox doctor
+```
+
+Doctor is read-only. It checks that the recorded pid is alive and that `/health` is `UP`. If doctor fails, read `artifacts/verify-webhook-inbox/server.log`, run cleanup, then launch again.
+
+## Drive
+
+```bash
+python3 .cursor/skills/verify-webhook-inbox/control-webhook-inbox health
+python3 .cursor/skills/verify-webhook-inbox/control-webhook-inbox ingest --source github --delivery-id d1 --body '{"action":"opened"}'
+python3 .cursor/skills/verify-webhook-inbox/control-webhook-inbox ingest --source github --delivery-id d1 --body '{"action":"opened"}' --dry-run
+python3 .cursor/skills/verify-webhook-inbox/control-webhook-inbox list --source github
+python3 .cursor/skills/verify-webhook-inbox/control-webhook-inbox get --id <uuid>
+python3 .cursor/skills/verify-webhook-inbox/control-webhook-inbox measure-list --n 20
+```
+
+`--dry-run` on ingest prints the request and sends nothing. Confirm that by listing events after a dry run.
+
+Use the feature files for the full journeys.
+
+## Evidence
+
+Proof lives in `artifacts/verify-webhook-inbox/`. Keep at least:
+
+- `state.json` from launch
+- command JSON on stdout
+- `last-ingest.json` after ingest
+- `measure-list.json` after a timing run
+- `server.log`
+
+Exercise the public HTTP routes. Do not write event files by hand. Capture the ingest response and the later `get` or `list` that shows the stored event.
+
+## Cleanup
+
+```bash
+python3 .cursor/skills/verify-webhook-inbox/control-webhook-inbox cleanup
+```
+
+Cleanup kills only the pid in `state.json`. It deletes `state.json`. It leaves proof files and data directories in `artifacts/verify-webhook-inbox/`.
+
+## Helpers
+
+`control-webhook-inbox` is the only helper. `python3 .cursor/skills/verify-webhook-inbox/control-webhook-inbox --help` lists subcommands.
