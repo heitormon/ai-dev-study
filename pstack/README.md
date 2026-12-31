@@ -70,3 +70,4 @@ The status line is `HTTP/1.1 200`. The `id` is the same as the first response. T
 - To drive the running app from a script, read [Verify a change](docs/howto-verify.md).
 - For every route, header, and status code, read [HTTP reference](docs/reference.md).
 - For why ingest is idempotent and rate limited, read [Inbox design](docs/explanation.md).
+- For the pstack study notes, read [pstack study](STUDY.md).

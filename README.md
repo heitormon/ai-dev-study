@@ -1,79 +1,17 @@
 # AI development study
 
-This repository studies AI-assisted software development. The first case is pstack. The artifact is a Micronaut webhook inbox in [`pstack/`](pstack/).
+This repository studies AI-assisted software development. It builds the same webhook inbox three times. Each build follows one agentic programming strategy. The study then compares those strategies.
 
-The study asks whether an agent can close the coding loop on a real Java service. The agent understands the current code, designs the change, implements it, and proves the result on the running process. The repository then keeps checks that fail when a later change drifts.
+The three projects are:
 
-[`pstack/README.md`](pstack/README.md) is the inbox tutorial. This page maps the study, the sources, and the lessons.
+1. poteto pstack, from [cursor/plugins pstack](https://github.com/cursor/plugins/tree/main/pstack). The inbox for this strategy is in [`pstack/`](pstack/).
+2. Matt Pocock skills, from [mattpocock/skills](https://github.com/mattpocock/skills).
+3. Addy Osmani agent-skills, from [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills).
 
-## Sources used for the study
+The inbox receives a webhook, stores one event per delivery, and returns that event on retry. Each project implements that use case. The comparison looks at how each strategy plans the work, writes the code, proves the result, and leaves checks for the next change.
 
-The study opened with this brief. Add the pstack skills. Start from [`poteto-mode`](https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/SKILL.md). Read the two articles. Summarize them. Then build a real Java Micronaut example that exercises the points in those articles.
+Each project keeps its own study notes. pstack is the first completed case. Read the [pstack study](pstack/STUDY.md) for the sources, the loop, and the lessons from that build. Run the inbox from the [pstack tutorial](pstack/README.md).
 
-Repo:
+## Comparison
 
-- Plugin: [cursor/plugins pstack](https://github.com/cursor/plugins/tree/main/pstack)
-- Entry skill: [`pstack/skills/poteto-mode/SKILL.md`](https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/SKILL.md)
-- Plugin docs: [pstack README](https://github.com/cursor/plugins/blob/main/pstack/README.md) and the [pstack guide](https://github.com/cursor/plugins/blob/main/pstack/docs/guide/README.md)
-
-Articles:
-
-- [The Complete Guide to pstack Part 1](https://x.com/poteto/status/2094457600259842065) covers the verification skill, an agent-friendly CLI, and the Feature Map.
-- [The Complete Guide to pstack Part 2](https://x.com/poteto/status/2097732320606507506) covers context, `/teach`, `/how`, `/why`, and design in code.
-
-Readable copies of the articles:
-
-- [Part 1 on poteto.fyi](https://poteto.fyi/en/articles/the-complete-guide-to-pstack-pt-1/)
-- [Part 2 on poteto.fyi](https://poteto.fyi/en/articles/the-complete-guide-to-pstack-pt-2/)
-
-The study read the plugin from the installed Cursor copy. This repository keeps the project skill [`verify-webhook-inbox`](pstack/.cursor/skills/verify-webhook-inbox/SKILL.md).
-
-## Loop practiced here
-
-The runs followed one sequence.
-
-1. Restate the goal. Use `/how`, `/why`, and `/teach` when the current code or the reason for a design is unclear.
-2. Name the data shape. Use `/architect` when the change crosses a function boundary. Write the tutorial before the API.
-3. Implement against that shape.
-4. Prove the change with unit tests, [`InboxApiIT`](pstack/src/test/java/study/webhook/http/InboxApiIT.java), and the live verification skill.
-5. Encode the lesson as a type, an ArchUnit rule, or a Feature Map entry.
-
-## How the inbox carries the study
-
-Each AI-development concern maps to a file in `pstack/`.
-
-- The verification skill is [`verify-webhook-inbox`](pstack/.cursor/skills/verify-webhook-inbox/SKILL.md). The CLI is `control-webhook-inbox`. The skill starts the packaged jar, drives HTTP, and writes JSON evidence under `artifacts/verify-webhook-inbox/`.
-- The Feature Map is [`features/README.md`](pstack/.cursor/skills/verify-webhook-inbox/features/README.md). It lists health, ingest, query, and rate limit from the user path.
-- The docs follow Diátaxis. Read the [inbox tutorial](pstack/README.md) to receive one webhook. Read [Verify a change](pstack/docs/howto-verify.md) to drive the live app. Look up routes in [HTTP reference](pstack/docs/reference.md). Read [Inbox design](pstack/docs/explanation.md) for the ingest rules.
-- Architecture is a failing test. [`ArchitectureTest`](pstack/src/test/java/study/webhook/ArchitectureTest.java) keeps `domain`, `port`, `application`, `http`, `config`, and `infrastructure` in their package roles. The same class rejects `Optional` as a method parameter.
-- Tests split by role. Domain tests call the types. Application tests mock `EventStore` and `RateLimiter`. Infrastructure tests cover `FileEventStore` and `FixedWindowRateLimiter`. `./mvnw test` runs those unit and architecture tests. `./mvnw verify` also runs `InboxApiIT` against the embedded HTTP server.
-
-## What the runs taught
-
-The first suite proved HTTP behavior. Domain and use-case tests came later, after the missing unit tests were visible. Application tests now mock the outbound ports and assert the calls.
-
-Integration tests and the verification skill answer different questions. JUnit locks regression on each `./mvnw verify`. The skill drives the packaged jar and keeps JSON evidence from that process.
-
-Local verification closes the coding loop. A UAT host or a deployed artifact is a later gate, after deploy.
-
-A green compile missed path traversal on `X-Delivery-Id`. Live HTTP wrote files outside the source directory. [`DeliveryId`](pstack/src/main/java/study/webhook/domain/DeliveryId.java) now rejects path separators. The [ingest Feature Map](pstack/.cursor/skills/verify-webhook-inbox/features/ingest.md) records that invalid delivery id returns HTTP 400.
-
-Repeated architecture corrections became ArchUnit rules. The rules use closed package sets. Use cases call ports. HTTP calls use cases. A new outbound adapter belongs in `infrastructure`.
-
-## Walk the study
-
-Work from [`pstack/`](pstack/). The Maven wrapper and the verification CLI live there.
-
-1. Read this map.
-2. Run the [inbox tutorial](pstack/README.md).
-3. Run `./mvnw verify` with JDK 25. [Verify a change](pstack/docs/howto-verify.md) lists the expected test counts.
-4. Drive the verification CLI from [Verify a change](pstack/docs/howto-verify.md).
-5. Read the [Feature Map](pstack/.cursor/skills/verify-webhook-inbox/features/README.md).
-
-## Still open
-
-The repository has no CI. Live verification stays a manual step. The Feature Map names newest-first list order. The list journey checks that a stored delivery appears, and skips the order. Restart after persist is in [Inbox design](pstack/docs/explanation.md). The Feature Map omits that restart journey.
-
-## Later cases
-
-This repository will hold other AI-development approaches as sibling folders. `pstack/` is the first.
+The next two projects repeat the inbox with [mattpocock/skills](https://github.com/mattpocock/skills) and [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills). After those builds, each project will keep its own study notes. The study then compares the three strategies on the same use case.
