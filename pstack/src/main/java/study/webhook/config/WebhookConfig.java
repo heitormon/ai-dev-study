@@ -7,16 +7,7 @@ import java.time.Duration;
 @ConfigurationProperties("webhook")
 public class WebhookConfig {
 
-    private String dataDir = "./data";
     private RateLimit rateLimit = new RateLimit();
-
-    public String getDataDir() {
-        return dataDir;
-    }
-
-    public void setDataDir(String dataDir) {
-        this.dataDir = dataDir;
-    }
 
     public RateLimit getRateLimit() {
         return rateLimit;

@@ -2,11 +2,17 @@
 
 This tutorial walks you through receiving one webhook, reading it back, and seeing a duplicate delivery keep the same event.
 
-You need JDK 25 to build, because Micronaut Maven Plugin 5.0.2 requires it. The app bytecode targets Java 21.
+You need JDK 25 to build, because Micronaut Maven Plugin 5.0.2 requires it. The app bytecode targets Java 21. You also need Docker so MongoDB can run.
 
 ## Start the app
 
-From the repository root, run:
+From `pstack/`, start MongoDB:
+
+```bash
+docker compose up -d
+```
+
+Then start the inbox:
 
 ```bash
 export JAVA_HOME="$HOME/.sdkman/candidates/java/25.0.5.0+8-zulu"

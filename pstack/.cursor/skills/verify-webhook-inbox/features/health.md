@@ -23,4 +23,5 @@ Preconditions:
 ## Gotchas
 
 - A TCP connect to the port is not health. Wait for `"status":"UP"`.
+- Health is not `UP` when MongoDB is unreachable.
 - `InboxApiIT.healthReportsUp` does not prove the packaged jar serves `/health`.

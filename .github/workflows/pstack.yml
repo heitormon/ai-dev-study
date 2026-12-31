@@ -38,6 +38,18 @@ jobs:
           cache: maven
           cache-dependency-path: pstack/pom.xml
 
+      - name: Start MongoDB
+        run: |
+          docker compose up -d
+          for _ in $(seq 1 40); do
+            if docker compose exec -T mongo mongosh --quiet --eval 'db.runCommand({ ping: 1 }).ok' | grep -q 1; then
+              exit 0
+            fi
+            sleep 0.5
+          done
+          docker compose logs
+          exit 1
+
       - name: Run unit, architecture, and integration tests
         run: ./mvnw -B verify
 
@@ -92,12 +104,19 @@ jobs:
           jar="$(find . -maxdepth 1 -name 'inbox-*.jar' ! -name '*-sources.jar' | head -n 1)"
           test -n "$jar"
           test -s "$jar"
+          docker run -d --name inbox-mongo -p 27017:27017 mongo:7
+          for _ in $(seq 1 40); do
+            if docker exec inbox-mongo mongosh --quiet --eval 'db.runCommand({ ping: 1 }).ok' | grep -q 1; then
+              break
+            fi
+            sleep 0.5
+          done
+          docker exec inbox-mongo mongosh --quiet --eval 'db.runCommand({ ping: 1 }).ok' | grep -q 1
           export MICRONAUT_SERVER_PORT=18080
-          export WEBHOOK_DATA_DIR="$RUNNER_TEMP/pstack-cd-data"
-          mkdir -p "$WEBHOOK_DATA_DIR"
+          export MONGODB_URI="mongodb://127.0.0.1:27017/inbox_cd"
           java -jar "$jar" > "$RUNNER_TEMP/pstack-cd.log" 2>&1 &
           pid=$!
-          trap 'kill "$pid" >/dev/null 2>&1 || true' EXIT
+          trap 'kill "$pid" >/dev/null 2>&1 || true; docker rm -f inbox-mongo >/dev/null 2>&1 || true' EXIT
           for _ in $(seq 1 40); do
             body="$(curl -sf http://127.0.0.1:18080/health || true)"
             case "$body" in

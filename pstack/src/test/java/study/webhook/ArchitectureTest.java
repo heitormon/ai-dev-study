@@ -95,12 +95,15 @@ class ArchitectureTest {
                         "java..",
                         "jakarta..",
                         "io.micronaut..",
+                        "com.mongodb..",
+                        "org.bson..",
+                        "org.reactivestreams..",
                         "..domain..",
                         "..port..",
                         "..config..",
                         "..infrastructure.."
                 )
-                .because("infrastructure implements ports. It may use domain, config, and the framework.")
+                .because("infrastructure implements ports. It may use domain, config, the framework, MongoDB, and BSON.")
                 .check(CLASSES);
     }
 

@@ -30,5 +30,5 @@ Preconditions:
 
 ## Gotchas
 
-- An empty list on a fresh data directory is valid. Seed with ingest before asserting a match.
+- An empty list on a fresh database is valid. Seed with ingest before asserting a match.
 - Filter uses the source id, not a display name.

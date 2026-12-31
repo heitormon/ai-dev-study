@@ -17,7 +17,7 @@ Rate limit caps new deliveries per source inside a fixed window. Duplicate retri
 Preconditions:
 
 - The instance is healthy.
-- Source `limitdemo` has stored no events in this data directory.
+- Source `limitdemo` has stored no events in this database.
 - Default config is 5 requests per 10 seconds.
 
 - **Fill the window.** For `i` in 1 to 5, run `python3 .cursor/skills/verify-webhook-inbox/control-webhook-inbox ingest --source limitdemo --delivery-id lim-$i --body '{"i":'$i'}'`. Each call returns `"status": 201`.
@@ -28,5 +28,5 @@ Preconditions:
 ## Gotchas
 
 - Reusing a source that already filled the window makes the first call of a new journey return 429.
-- The window is in memory. A process restart clears it. Event files do not.
+- The window is in memory. A process restart clears it. Event documents do not.
 - Wait for the window to expire before reusing `limitdemo` on the same process.

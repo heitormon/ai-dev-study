@@ -6,6 +6,7 @@ Ingest lets a sender post one webhook delivery and later read the stored event. 
 
 - `ingest-create` stores a new delivery and returns HTTP 201.
 - `ingest-duplicate` returns HTTP 200 and the original id.
+- `ingest-conflict` returns HTTP 409 when two inserts race on the same delivery. A later retry returns HTTP 200 and the original id.
 - `ingest-invalid-source` returns HTTP 400 for a source that fails the id rule.
 - `ingest-invalid-delivery` returns HTTP 400 for a delivery id with a slash.
 - `ingest-dry-run` prints the request and stores nothing.
@@ -35,3 +36,4 @@ Preconditions:
 - A delivery id with a slash is invalid.
 - A 201 without a later get does not prove the event is readable.
 - Dry run must not change `last-ingest.json` from a previous real ingest. Check list, not that file.
+- A sequential retry returns 200. HTTP 409 appears only when two inserts race past the first `findByDelivery`.

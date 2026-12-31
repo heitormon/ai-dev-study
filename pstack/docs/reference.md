@@ -7,13 +7,13 @@ Base URL for local runs: `http://127.0.0.1:8080`.
 | Name | Default | Meaning |
 |---|---|---|
 | `MICRONAUT_SERVER_PORT` | `8080` | Listen port |
-| `WEBHOOK_DATA_DIR` | `./data` | Directory for event JSON files |
+| `MONGODB_URI` | `mongodb://127.0.0.1:27017/inbox` | MongoDB connection string. The path is the database name |
 | `webhook.rate-limit.max-requests` | `5` | New deliveries allowed per source per window |
 | `webhook.rate-limit.window` | `10s` | Fixed window length |
 
 ## `GET /health`
 
-Returns Micronaut health JSON. A live process reports `UP`.
+Returns Micronaut health JSON. A live process reports `UP` when MongoDB answers a ping. If MongoDB is unreachable, health is not `UP`.
 
 ## `POST /webhooks/{source}`
 
@@ -35,6 +35,7 @@ Body: a JSON object.
 | `201` | New delivery stored |
 | `200` | Same `source` and `X-Delivery-Id` already stored |
 | `400` | Invalid source, delivery id, or body |
+| `409` | Concurrent insert hit the unique delivery index |
 | `429` | Source exceeded the window for new deliveries |
 
 A `201` or `200` body is a stored event:
@@ -65,4 +66,4 @@ Returns one stored event. `id` must be a UUID. Unknown ids return `404`.
 {"code":"invalid_request","message":"..."}
 ```
 
-`code` is `invalid_request`, `not_found`, or `rate_limited`.
+`code` is `invalid_request`, `not_found`, `conflict`, or `rate_limited`.

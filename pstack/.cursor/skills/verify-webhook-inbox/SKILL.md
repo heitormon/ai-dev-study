@@ -26,9 +26,9 @@ Start an isolated instance:
 python3 .cursor/skills/verify-webhook-inbox/control-webhook-inbox launch
 ```
 
-Ready means `GET /health` returns `"status":"UP"`. Launch writes `artifacts/verify-webhook-inbox/state.json` with pid, port, base URL, and data directory. Each launch uses its own `WEBHOOK_DATA_DIR`.
+Ready means `GET /health` returns `"status":"UP"`. Launch writes `artifacts/verify-webhook-inbox/state.json` with pid, port, base URL, and database name. Each launch uses its own MongoDB database, named `inbox_verify_<runId>`, through `MONGODB_URI`. MongoDB must already be reachable. Start it with `docker compose up -d`.
 
-Do not drive an instance this run did not start. Two launches need two data directories. The CLI refuses a second launch while the recorded pid is alive.
+Do not drive an instance this run did not start. Two launches need two databases. The CLI refuses a second launch while the recorded pid is alive.
 
 ## Doctor
 
@@ -63,7 +63,7 @@ Proof lives in `artifacts/verify-webhook-inbox/`. Keep at least:
 - `measure-list.json` after a timing run
 - `server.log`
 
-Exercise the public HTTP routes. Do not write event files by hand. Capture the ingest response and the later `get` or `list` that shows the stored event.
+Exercise the public HTTP routes. Do not write event documents by hand. Capture the ingest response and the later `get` or `list` that shows the stored event.
 
 ## Cleanup
 
@@ -71,7 +71,7 @@ Exercise the public HTTP routes. Do not write event files by hand. Capture the i
 python3 .cursor/skills/verify-webhook-inbox/control-webhook-inbox cleanup
 ```
 
-Cleanup kills only the pid in `state.json`. It deletes `state.json`. It leaves proof files and data directories in `artifacts/verify-webhook-inbox/`.
+Cleanup kills only the pid in `state.json`. It deletes `state.json`. It leaves proof files in `artifacts/verify-webhook-inbox/`. The MongoDB database from that launch stays on the server.
 
 ## Helpers
 

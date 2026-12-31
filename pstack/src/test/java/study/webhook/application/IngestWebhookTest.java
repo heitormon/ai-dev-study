@@ -4,6 +4,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import study.webhook.domain.DeliveryId;
+import study.webhook.domain.DuplicateDeliveryException;
 import study.webhook.domain.IngestOutcome;
 import study.webhook.domain.SourceId;
 import study.webhook.domain.StoredEvent;
@@ -20,6 +21,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -78,6 +80,21 @@ class IngestWebhookTest {
         verify(store).findByDelivery(GITHUB, deliveryId);
         verify(rateLimiter, never()).check(any());
         verify(store, never()).saveNew(any());
+    }
+
+    @Test
+    void saveConflictPropagatesToTheCaller() {
+        DeliveryId deliveryId = DeliveryId.parse("race");
+        when(store.findByDelivery(GITHUB, deliveryId)).thenReturn(Optional.empty());
+        when(rateLimiter.check(GITHUB)).thenReturn(RateLimiter.Decision.allow());
+        when(store.saveNew(any(StoredEvent.class))).thenThrow(new DuplicateDeliveryException("github", "race"));
+
+        assertThrows(
+                DuplicateDeliveryException.class,
+                () -> ingest.execute(GITHUB, deliveryId, Map.of("n", 1))
+        );
+        verify(store).findByDelivery(GITHUB, deliveryId);
+        verify(store).saveNew(any(StoredEvent.class));
     }
 
     @Test
