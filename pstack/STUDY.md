@@ -45,6 +45,7 @@ Each AI-development concern maps to a file in this project.
 - The docs follow Diátaxis. Read the [inbox tutorial](README.md) to receive one webhook. Read [Verify a change](docs/howto-verify.md) to drive the live app. Look up routes in [HTTP reference](docs/reference.md). Read [Inbox design](docs/explanation.md) for the ingest rules.
 - Architecture is a failing test. [`ArchitectureTest`](src/test/java/study/webhook/ArchitectureTest.java) keeps `domain`, `port`, `application`, `http`, `config`, and `infrastructure` in their package roles. The same class rejects `Optional` as a method parameter.
 - Tests split by role. Domain tests call the types. Application tests mock `EventStore` and `RateLimiter`. Infrastructure tests cover `MongoEventStore` and `FixedWindowRateLimiter`. `./mvnw test` runs those unit and architecture tests. `./mvnw verify` also runs `InboxApiIT` against the embedded HTTP server.
+- CI is [`.github/workflows/pstack.yml`](../.github/workflows/pstack.yml). On a `pstack/` change it starts MongoDB, runs `./mvnw verify`, and drives the packaged jar with `scripts/ci-live-verify.py`.
 
 ## What the runs taught
 
@@ -64,10 +65,10 @@ Work from this directory. The Maven wrapper and the verification CLI live here.
 
 1. Read this map.
 2. Run the [inbox tutorial](README.md).
-3. Run `./mvnw verify` with JDK 25. [Verify a change](docs/howto-verify.md) lists the expected test counts.
+3. Start Docker. Run `./mvnw verify` with JDK 25. [Verify a change](docs/howto-verify.md) lists the expected test counts.
 4. Drive the verification CLI from [Verify a change](docs/howto-verify.md).
 5. Read the [Feature Map](.cursor/skills/verify-webhook-inbox/features/README.md).
 
 ## Still open
 
-The project has no CI. Live verification stays a manual step. The Feature Map names newest-first list order. The list journey checks that a stored delivery appears, and skips the order. Restart after persist is in [Inbox design](docs/explanation.md). The Feature Map omits that restart journey.
+The Feature Map names newest-first list order. The list journey checks that a stored delivery appears, and skips the order. Restart after persist is in [Inbox design](docs/explanation.md). The Feature Map omits that restart journey.
