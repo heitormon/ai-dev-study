@@ -14,9 +14,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import study.webhook.infrastructure.MongoTestSupport;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -82,6 +87,43 @@ class InboxApiIT implements TestPropertyProvider {
 
         assertEquals(HttpStatus.OK, second.getStatus());
         assertEquals(first.id(), second.body().id());
+    }
+
+    @Test
+    void concurrentDuplicateInsertReturnsConflictThenRetryReturnsTheOriginal() throws Exception {
+        Map<String, Object> payload = Map.of("action", "race");
+        HttpResponse<?> conflict = null;
+        String source = null;
+        String deliveryId = null;
+
+        for (int attempt = 0; attempt < 20 && conflict == null; attempt++) {
+            source = uniqueSource("race");
+            deliveryId = "same-race-" + attempt;
+            List<HttpResponse<?>> responses = postTwiceAtOnce(source, deliveryId, payload);
+            for (HttpResponse<?> response : responses) {
+                if (response.getStatus() == HttpStatus.CONFLICT) {
+                    conflict = response;
+                }
+            }
+        }
+
+        if (conflict == null) {
+            throw new AssertionError("concurrent inserts never hit the unique delivery index");
+        }
+        ApiError body = conflict.getBody(ApiError.class).orElseThrow();
+        assertEquals("conflict", body.code());
+
+        HttpResponse<EventResponse> retry = client.toBlocking().exchange(
+                ingestRequest(source, deliveryId, payload),
+                EventResponse.class
+        );
+        assertEquals(HttpStatus.OK, retry.getStatus());
+        EventResponse stored = client.toBlocking().retrieve(
+                HttpRequest.GET("/events?source=" + source),
+                io.micronaut.core.type.Argument.listOf(EventResponse.class)
+        ).getFirst();
+        assertEquals(stored.id(), retry.body().id());
+        assertEquals(deliveryId, retry.body().deliveryId());
     }
 
     @Test
@@ -193,6 +235,31 @@ class InboxApiIT implements TestPropertyProvider {
     void healthReportsUp() {
         String body = client.toBlocking().retrieve("/health");
         assertTrue(body.contains("UP"));
+    }
+
+    private List<HttpResponse<?>> postTwiceAtOnce(
+            String source,
+            String deliveryId,
+            Map<String, Object> payload
+    ) throws Exception {
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            Callable<HttpResponse<?>> post = () -> {
+                try {
+                    return client.toBlocking().exchange(ingestRequest(source, deliveryId, payload), String.class);
+                } catch (HttpClientResponseException error) {
+                    return error.getResponse();
+                }
+            };
+            Future<HttpResponse<?>> first = pool.submit(post);
+            Future<HttpResponse<?>> second = pool.submit(post);
+            List<HttpResponse<?>> responses = new ArrayList<>();
+            responses.add(first.get());
+            responses.add(second.get());
+            return responses;
+        } finally {
+            pool.shutdownNow();
+        }
     }
 
     private static HttpRequest<Map<String, Object>> ingestRequest(

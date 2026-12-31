@@ -35,6 +35,7 @@ Body: a JSON object.
 | `201` | New delivery stored |
 | `200` | Same `source` and `X-Delivery-Id` already stored |
 | `400` | Invalid source, delivery id, or body |
+| `409` | Concurrent insert hit the unique delivery index |
 | `429` | Source exceeded the window for new deliveries |
 
 A `201` or `200` body is a stored event:
@@ -65,4 +66,4 @@ Returns one stored event. `id` must be a UUID. Unknown ids return `404`.
 {"code":"invalid_request","message":"..."}
 ```
 
-`code` is `invalid_request`, `not_found`, or `rate_limited`.
+`code` is `invalid_request`, `not_found`, `conflict`, or `rate_limited`.

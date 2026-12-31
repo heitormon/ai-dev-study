@@ -14,6 +14,7 @@ import io.micronaut.context.annotation.Value;
 import jakarta.inject.Singleton;
 import org.bson.Document;
 import study.webhook.domain.DeliveryId;
+import study.webhook.domain.DuplicateDeliveryException;
 import study.webhook.domain.EventId;
 import study.webhook.domain.SourceId;
 import study.webhook.domain.StoredEvent;
@@ -74,7 +75,7 @@ public class MongoEventStore implements EventStore {
             if (e.getError().getCategory() != ErrorCategory.DUPLICATE_KEY) {
                 throw e;
             }
-            return findByDelivery(event.sourceId(), event.deliveryKey()).orElseThrow(() -> e);
+            throw new DuplicateDeliveryException(event.source(), event.deliveryId());
         }
     }
 

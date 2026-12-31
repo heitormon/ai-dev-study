@@ -41,10 +41,6 @@ public final class IngestWebhook {
                 Map.copyOf(payload),
                 Instant.now(clock)
         );
-        StoredEvent saved = store.saveNew(created);
-        if (!saved.id().equals(created.id())) {
-            return new IngestOutcome.Duplicate(saved);
-        }
-        return new IngestOutcome.Accepted(saved);
+        return new IngestOutcome.Accepted(store.saveNew(created));
     }
 }

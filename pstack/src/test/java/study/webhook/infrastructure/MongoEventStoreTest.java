@@ -6,6 +6,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import study.webhook.domain.DeliveryId;
+import study.webhook.domain.DuplicateDeliveryException;
 import study.webhook.domain.SourceId;
 import study.webhook.domain.StoredEvent;
 
@@ -15,6 +16,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MongoEventStoreTest {
@@ -47,14 +49,14 @@ class MongoEventStoreTest {
     }
 
     @Test
-    void saveNewKeepsTheOriginalEventForTheSameDelivery() {
+    void saveNewRejectsASecondInsertForTheSameDelivery() {
         StoredEvent first = event("github", "same", "2026-12-31T03:00:00Z");
         StoredEvent second = event("github", "same", "2026-12-31T03:01:00Z");
 
         store.saveNew(first);
-        StoredEvent saved = store.saveNew(second);
 
-        assertEquals(first.id(), saved.id());
+        assertThrows(DuplicateDeliveryException.class, () -> store.saveNew(second));
+        assertEquals(first.id(), store.findByDelivery(SourceId.parse("github"), DeliveryId.parse("same")).orElseThrow().id());
         assertEquals(1, store.list().size());
     }
 
