@@ -1,0 +1,5 @@
+applicationType: default
+defaultPackage: study.agent
+testFramework: junit
+sourceLanguage: java
+buildTool: maven
