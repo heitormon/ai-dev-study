@@ -2,6 +2,8 @@
 
 The four examples below come from [The Complete Guide to pstack Part 2](https://x.com/poteto/status/2097732320606507506). Each one starts from a request and stops at the artifact that example delivers. Live proof uses [`verify-webhook-inbox`](../.cursor/skills/verify-webhook-inbox/SKILL.md), the [Feature Map](../.cursor/skills/verify-webhook-inbox/features/README.md), `./mvnw verify`, and JSON under `artifacts/verify-webhook-inbox/`.
 
+These diagrams show the Part 2 sequences. The required change sequence lives in [`AGENTS.md`](../AGENTS.md) and [Verify a change](howto-verify.md). Write the failing unit or HTTP test first when that path is cheap. Keep live proof even when the unit test is green. Put the before-and-after JSON in the pull request.
+
 Read [Inbox design](explanation.md) for the ingest rules. Read [Verify a change](howto-verify.md) for the commands that drive the live jar.
 
 ## Ambiguous bug
@@ -120,11 +122,12 @@ sequenceDiagram
     App-->>Mode: original failure as JSON
     alt repros on main
         Mode->>Repo: isolates the cause with runtime evidence
+        Mode->>Repo: write the failing unit or HTTP test first when that path is cheap
         Mode->>Repo: smallest justified fix
         Mode->>App: repeats the same journey
         App-->>Mode: the original journey now passes
         Mode->>Repo: ./mvnw verify
-        Mode->>Forge: opens the PR with JSON before and after
+        Mode->>Forge: opens the PR with before-and-after JSON
         Forge-->>Human: checks and evidence
     else does not repro
         Mode-->>Human: what was tried and why the result is inconclusive

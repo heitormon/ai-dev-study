@@ -1,6 +1,19 @@
 # Verify a change
 
-Use this guide after you change ingest, query, rate limit, or health. Drive the real HTTP API. Do not treat a green compile as proof.
+Use this guide when you change ingest, query, rate limit, or health. Drive the real HTTP API. Do not treat a green compile as proof.
+
+## Follow the change sequence
+
+Do this before you treat the change as done.
+
+1. For a bug, reproduce it on the current packaged jar with [`verify-webhook-inbox`](../.cursor/skills/verify-webhook-inbox/SKILL.md). Keep the JSON.
+2. Write the failing unit or HTTP test first when that path is cheap. Run the new test. Confirm it fails for the intended reason.
+3. Implement the change.
+4. Run the automated suite below.
+5. Drive every Feature Map journey on the packaged jar. Keep live proof even when the unit test is green.
+6. Put the before-and-after JSON in the pull request.
+
+When a cheap unit or HTTP test does not exist, use the closest executable check and say why. Keep live proof on the packaged jar either way.
 
 ## Run the automated suite
 
@@ -58,7 +71,7 @@ python3 scripts/lock-oracle.py
 
 The lock fails when the checks in this guide get weaker. Its registry, at the top of `scripts/lock-oracle.py`, holds the test count floors, the required test classes, the path-traversal probe, the Feature Map journeys, the live-script tokens, the documented journey names, and the required evidence files. The suite may grow past the floors.
 
-- `static` reads the files. CI runs it before the tests.
+- `static` reads the files. CI runs it before the tests. It also fails when `AGENTS.md`, `STUDY.md`, this guide, or `docs/workflow.md` drop the change-sequence tokens.
 - `counts` reads the reports from `./mvnw verify`. Skipped tests do not count.
 - `evidence` checks the proof files after the live run.
 - `prove` weakens a copy of the project in each way the registry covers, and requires `static` to reject every one. Run it after you change the lock.

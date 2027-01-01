@@ -28,13 +28,18 @@ The study read the plugin from the installed Cursor copy. This project keeps the
 
 ## Loop practiced here
 
-The runs followed one sequence.
+The next change follows one sequence. Agents that open this project follow the same loop in [`AGENTS.md`](AGENTS.md).
 
 1. Restate the goal. Use `/how`, `/why`, and `/teach` when the current code or the reason for a design is unclear.
 2. Name the data shape. Use `/architect` when the change crosses a function boundary. Write the tutorial before the API.
-3. Implement against that shape.
-4. Prove the change with unit tests, [`InboxApiIT`](src/test/java/study/webhook/http/InboxApiIT.java), and the live verification skill.
-5. Encode the lesson as a type, an ArchUnit rule, or a Feature Map entry.
+3. For a bug, reproduce it on the current packaged jar with [`verify-webhook-inbox`](.cursor/skills/verify-webhook-inbox/SKILL.md) and keep the JSON.
+4. Write the failing unit or HTTP test first when that path is cheap. Run it and confirm it fails for the intended reason.
+5. Implement against that shape.
+6. Prove the change with unit tests, [`InboxApiIT`](src/test/java/study/webhook/http/InboxApiIT.java), and the live verification skill. Keep live proof even when the unit test is green.
+7. Put the before-and-after JSON in the pull request.
+8. Encode the lesson as a type, an ArchUnit rule, a test, a Feature Map entry, or a lock in [`scripts/lock-oracle.py`](scripts/lock-oracle.py).
+
+The first runs implemented first, then added tests. Domain and use-case tests arrived after the HTTP suite. That order is the lesson this loop now prevents.
 
 Read [pstack workflow examples](docs/workflow.md) for sequence diagrams of the four Part 2 examples.
 
