@@ -16,7 +16,7 @@
   - Acceptance: sixth new delivery returns 429 with Retry-After; retry stays free
   - Verify: `InboxApiIT.sixthNewDeliveryIsRateLimitedAndRetryStaysFree`
 - [x] Task 6: Prove the packaged jar
-  - Acceptance: live proof covers Feature Map journeys plus restart and health DOWN
+  - Acceptance: live proof covers the SPEC.md success criteria, including restart and health DOWN
   - Verify: `python3 scripts/prove-inbox.py`
 
 ## Checkpoint: Complete

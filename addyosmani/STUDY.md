@@ -1,6 +1,6 @@
 # Addy Osmani agent-skills study
 
-This project is the Addy Osmani agent-skills case in the [AI development study](../README.md). The artifact is the same webhook inbox as the other cases. The build followed [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills).
+This project is the Addy Osmani agent-skills case in the [AI development study](../README.md). The artifact is the study webhook inbox. The build followed [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills).
 
 ## Sources
 
@@ -36,7 +36,7 @@ Security work treated webhook input as hostile: source pattern, delivery-id path
 - `python3 scripts/quality-gate.py` fails if required tests, the path probe, or test-count floors disappear.
 - `python3 scripts/prove-inbox.py` drives the packaged jar through health UP, create, read back, retry, invalid source, `../escape-probe`, newest-first list, missing id, concurrent 409, rate limit, restart, and health not UP when MongoDB is unreachable.
 
-That live bar covers every current pstack Feature Map journey and also drives newest-first order, the 409 race, restart, and health DOWN.
+Proof for this case is `./mvnw verify`, `scripts/quality-gate.py`, and that packaged-jar script. The next change stays on `SPEC.md`, `CONSTRAINTS.md`, and those checks.
 
 ## Leftover checks
 
