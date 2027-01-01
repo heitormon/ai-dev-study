@@ -137,9 +137,17 @@ LIVE_SCRIPT_TOKENS = (
     "limit-deny",
     "limit-duplicate-free",
 )
+LOOP_TOKENS = (
+    "failing unit or HTTP test",
+    "when that path is cheap",
+    "before-and-after JSON",
+    "even when the unit test is green",
+)
 DOC_CONTRACT = {
-    "STUDY.md": ("health-down", "ingest-conflict", "query-list", "query-restart", LIVE_SCRIPT),
-    HOWTO: ("Feature Map", LIVE_SCRIPT, "health-down", "ingest-conflict", "query-restart"),
+    "AGENTS.md": LOOP_TOKENS + ("verify-webhook-inbox", "packaged jar"),
+    "STUDY.md": ("health-down", "ingest-conflict", "query-list", "query-restart", LIVE_SCRIPT) + LOOP_TOKENS,
+    HOWTO: ("Feature Map", LIVE_SCRIPT, "health-down", "ingest-conflict", "query-restart") + LOOP_TOKENS,
+    "docs/workflow.md": LOOP_TOKENS,
     "docs/explanation.md": ("query-restart", "health-down", "ingest-conflict"),
     "docs/reference.md": ("newest first", "409", "not `UP`"),
     FEATURES + "README.md": ("ci-live-verify.py", "health-down", "query-restart", "409"),
