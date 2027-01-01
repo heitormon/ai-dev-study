@@ -32,6 +32,16 @@ python3 .cursor/skills/verify-webhook-inbox/control-webhook-inbox cleanup
 
 `launch` writes process state under `artifacts/verify-webhook-inbox/`. Each launch uses its own MongoDB database. `cleanup` stops the process this run started. It keeps `state.json` and the other proof files in that directory.
 
+## Check the ingest race and retry property
+
+After a change to ingest or `MongoEventStore`, run:
+
+```bash
+python3 scripts/check-ingest-race.py
+```
+
+The property is: two deliveries with the same source and `X-Delivery-Id` never store two events, and a later retry returns the original event. The command model-checks that property, and it requires the same check to fail on the variant that drops the unique `{ source, deliveryId }` index. Keep `InboxApiIT.concurrentDuplicateInsertReturnsConflictThenRetryReturnsTheOriginal`. Read [`.cursor/skills/check-ingest-race/SKILL.md`](../.cursor/skills/check-ingest-race/SKILL.md) for the bound, the covered code, and how to read a counterexample.
+
 ## Check that the oracle is intact
 
 ```bash
