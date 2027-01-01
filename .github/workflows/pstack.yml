@@ -41,6 +41,9 @@ jobs:
           cache: maven
           cache-dependency-path: pstack/pom.xml
 
+      - name: Check the ingest race and retry property
+        run: python3 scripts/check-ingest-race.py
+
       - name: Start MongoDB
         run: |
           docker compose up -d
