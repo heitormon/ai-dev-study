@@ -49,4 +49,9 @@ class DeliveryIdTest {
     void parseRejectsBackslash() {
         assertThrows(IllegalArgumentException.class, () -> DeliveryId.parse("nested\\bar"));
     }
+
+    @Test
+    void parseRejectsIsoControlCharacter() {
+        assertThrows(IllegalArgumentException.class, () -> DeliveryId.parse("abc\u0001def"));
+    }
 }

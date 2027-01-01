@@ -88,6 +88,23 @@ class ArchitectureTest {
     }
 
     @Test
+    void configOnlyDependsOnAllowedPackages() {
+        classes()
+                .that().resideInAPackage("..config..")
+                .should().onlyDependOnClassesThat().resideInAnyPackage(
+                        "java..",
+                        "jakarta..",
+                        "io.micronaut..",
+                        "..domain..",
+                        "..port..",
+                        "..application..",
+                        "..config.."
+                )
+                .because("config wires use cases and ports. HTTP and infrastructure stay outside.")
+                .check(CLASSES);
+    }
+
+    @Test
     void infrastructureOnlyDependsOnAllowedPackages() {
         classes()
                 .that().resideInAPackage("..infrastructure..")
