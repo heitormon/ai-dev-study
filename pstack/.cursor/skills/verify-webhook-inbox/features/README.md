@@ -28,6 +28,6 @@ The Feature Map, [`scripts/ci-live-verify.py`](../../../../scripts/ci-live-verif
 ## Features
 
 - [Health](./health.md) covers `health-up` and `health-down` for `GET /health`.
-- [Ingest](./ingest.md) covers new deliveries, duplicates, the 409 race, and invalid input.
-- [Query](./query.md) covers newest-first list with two timestamps, filter, get by id, and `query-restart` after persist.
+- [Ingest](./ingest.md) covers new deliveries, duplicates, the 409 race, and invalid input, including a missing `X-Delivery-Id` and a non-object JSON body.
+- [Query](./query.md) covers newest-first list with two timestamps, filter, get by id, `query-malformed`, `query-invalid-source`, and `query-restart` after persist.
 - [Rate limit](./rate-limit.md) covers the per-source window for new deliveries.

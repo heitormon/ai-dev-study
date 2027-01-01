@@ -63,12 +63,15 @@ def save_state(state: dict) -> None:
     STATE_PATH.write_text(json.dumps(state, indent=2) + "\n")
 
 
-def request(method: str, url: str, body=None, headers=None, timeout=5):
+def request(method: str, url: str, body=None, headers=None, timeout=5, raw_body=None):
     data = None
     req_headers = {"Accept": "application/json"}
     if headers:
         req_headers.update(headers)
-    if body is not None:
+    if raw_body is not None:
+        data = raw_body.encode("utf-8")
+        req_headers["Content-Type"] = "application/json"
+    elif body is not None:
         data = json.dumps(body).encode("utf-8")
         req_headers["Content-Type"] = "application/json"
     req = urllib.request.Request(url, data=data, headers=req_headers, method=method)
@@ -244,16 +247,32 @@ def cmd_health(args) -> None:
 
 
 def cmd_ingest(args) -> None:
+    if args.omit_delivery_id and args.delivery_id:
+        die(
+            "Pass either --delivery-id or --omit-delivery-id.",
+            "Use --omit-delivery-id only to prove a missing X-Delivery-Id.",
+        )
+    if not args.omit_delivery_id and not args.delivery_id:
+        die(
+            "ingest needs --delivery-id.",
+            "Pass --delivery-id, or --omit-delivery-id to send no X-Delivery-Id header.",
+        )
     try:
         payload = json.loads(args.body)
     except json.JSONDecodeError as error:
-        die("Body is not valid JSON: %s" % error, "Pass --body with a JSON object.")
-    if not isinstance(payload, dict):
-        die("Body must be a JSON object.", "Example: --body '{\"action\":\"opened\"}'")
+        die("Body is not valid JSON: %s" % error, "Pass --body with JSON.")
+    if not args.raw_body and not isinstance(payload, dict):
+        die(
+            "Body must be a JSON object.",
+            "Example: --body '{\"action\":\"opened\"}'. Pass --raw-body to send a non-object JSON body.",
+        )
+    headers = {}
+    if not args.omit_delivery_id:
+        headers["X-Delivery-Id"] = args.delivery_id
     preview = {
         "method": "POST",
         "path": "/webhooks/%s" % args.source,
-        "headers": {"X-Delivery-Id": args.delivery_id},
+        "headers": headers,
         "body": payload,
     }
     if args.dry_run:
@@ -263,8 +282,9 @@ def cmd_ingest(args) -> None:
     status, headers, body, raw = request(
         "POST",
         state["baseUrl"] + "/webhooks/" + args.source,
-        body=payload,
-        headers={"X-Delivery-Id": args.delivery_id},
+        body=None if args.raw_body else payload,
+        raw_body=args.body if args.raw_body else None,
+        headers={} if args.omit_delivery_id else {"X-Delivery-Id": args.delivery_id},
     )
     result = {"status": status, "headers": {"Retry-After": headers.get("Retry-After")}, "body": body}
     evidence = ARTIFACTS / "last-ingest.json"
@@ -391,8 +411,18 @@ def build_parser() -> argparse.ArgumentParser:
 
     ingest = sub.add_parser("ingest", help="POST one webhook delivery.")
     ingest.add_argument("--source", required=True)
-    ingest.add_argument("--delivery-id", required=True)
-    ingest.add_argument("--body", required=True, help="JSON object as a string.")
+    ingest.add_argument("--delivery-id", help="Value for the X-Delivery-Id header.")
+    ingest.add_argument(
+        "--omit-delivery-id",
+        action="store_true",
+        help="Send the POST with no X-Delivery-Id header.",
+    )
+    ingest.add_argument("--body", required=True, help="JSON as a string. Default ingest requires a JSON object.")
+    ingest.add_argument(
+        "--raw-body",
+        action="store_true",
+        help="Send --body as-is, including a JSON array or other non-object.",
+    )
     ingest.add_argument("--dry-run", action="store_true", help="Print the request and send nothing.")
     ingest.set_defaults(func=cmd_ingest)
 
