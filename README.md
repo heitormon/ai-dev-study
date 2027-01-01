@@ -5,7 +5,7 @@ This repository studies AI-assisted software development. It builds the same web
 The three projects are:
 
 1. poteto pstack, from [cursor/plugins pstack](https://github.com/cursor/plugins/tree/main/pstack). The inbox for this strategy is in [`pstack/`](pstack/).
-2. Matt Pocock skills, from [mattpocock/skills](https://github.com/mattpocock/skills).
+2. Matt Pocock skills, from [mattpocock/skills](https://github.com/mattpocock/skills). The inbox for this strategy is in [`mattpocock/`](mattpocock/).
 3. Addy Osmani agent-skills, from [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills).
 
 The inbox receives a webhook, stores one event per delivery, and returns that event on retry. Each project implements that use case. The comparison looks at how each strategy plans the work, writes the code, proves the result, and leaves checks for the next change.

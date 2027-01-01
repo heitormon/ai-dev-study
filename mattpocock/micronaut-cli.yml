@@ -1,0 +1,5 @@
+applicationType: default
+defaultPackage: study.inbox
+testFramework: junit
+sourceLanguage: java
+buildTool: maven
