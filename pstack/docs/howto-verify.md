@@ -12,7 +12,7 @@ export JAVA_HOME="$HOME/.sdkman/candidates/java/25.0.5.0+8-zulu"
 ./mvnw verify
 ```
 
-`./mvnw test` runs unit and architecture tests. It must report `Tests run: 39, Failures: 0`. `./mvnw verify` also runs `InboxApiIT` and must report `Tests run: 10, Failures: 0` for that class. Domain tests call the types. Application tests mock the outbound ports. Infrastructure tests cover the adapters. `MongoEventStoreTest` talks to MongoDB. `InboxApiIT` covers the HTTP contract. ArchUnit rejects `Optional` as a method parameter.
+`./mvnw test` runs unit and architecture tests. It must report `Tests run: 41, Failures: 0`. `./mvnw verify` also runs `InboxApiIT` and must report `Tests run: 14, Failures: 0` for that class. Domain tests call the types. Application tests mock the outbound ports. Infrastructure tests cover the adapters. `MongoEventStoreTest` talks to MongoDB. `InboxApiIT` covers the HTTP contract, including a malformed event id, a missing `X-Delivery-Id`, a non-object JSON body, and an invalid `source` on `GET /events?source=`. `DeliveryIdTest` rejects an ISO control character. ArchUnit closes the `config` package and rejects `Optional` as a method parameter.
 
 ## Drive the live app
 

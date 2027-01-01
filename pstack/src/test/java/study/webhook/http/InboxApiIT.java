@@ -4,6 +4,7 @@ import io.micronaut.context.annotation.Property;
 import io.micronaut.http.HttpRequest;
 import io.micronaut.http.HttpResponse;
 import io.micronaut.http.HttpStatus;
+import io.micronaut.http.MediaType;
 import io.micronaut.http.client.HttpClient;
 import io.micronaut.http.client.annotation.Client;
 import io.micronaut.http.client.exceptions.HttpClientResponseException;
@@ -187,6 +188,60 @@ class InboxApiIT implements TestPropertyProvider {
                 () -> client.toBlocking().retrieve(HttpRequest.GET("/events/" + missing), EventResponse.class)
         );
         assertEquals(HttpStatus.NOT_FOUND, error.getStatus());
+    }
+
+    @Test
+    void malformedEventIdIsRejectedAtTheBoundary() {
+        HttpClientResponseException error = assertThrows(
+                HttpClientResponseException.class,
+                () -> client.toBlocking().retrieve(HttpRequest.GET("/events/not-a-uuid"), EventResponse.class)
+        );
+        assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
+        ApiError body = error.getResponse().getBody(ApiError.class).orElseThrow();
+        assertEquals("invalid_request", body.code());
+    }
+
+    @Test
+    void missingDeliveryIdIsRejectedAtTheBoundary() {
+        String source = uniqueSource("nodeliv");
+        HttpClientResponseException error = assertThrows(
+                HttpClientResponseException.class,
+                () -> client.toBlocking().exchange(
+                        HttpRequest.POST("/webhooks/" + source, Map.of("ok", true))
+                                .contentType(MediaType.APPLICATION_JSON),
+                        EventResponse.class
+                )
+        );
+        assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
+    }
+
+    @Test
+    void nonObjectJsonBodyIsRejectedAtTheBoundary() {
+        String source = uniqueSource("nonobj");
+        HttpClientResponseException error = assertThrows(
+                HttpClientResponseException.class,
+                () -> client.toBlocking().exchange(
+                        HttpRequest.POST("/webhooks/" + source, "[]")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .header("X-Delivery-Id", "array-body"),
+                        EventResponse.class
+                )
+        );
+        assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
+    }
+
+    @Test
+    void invalidListSourceIsRejectedAtTheBoundary() {
+        HttpClientResponseException error = assertThrows(
+                HttpClientResponseException.class,
+                () -> client.toBlocking().retrieve(
+                        HttpRequest.GET("/events?source=GitHub"),
+                        io.micronaut.core.type.Argument.listOf(EventResponse.class)
+                )
+        );
+        assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
+        ApiError body = error.getResponse().getBody(ApiError.class).orElseThrow();
+        assertEquals("invalid_request", body.code());
     }
 
     @Test

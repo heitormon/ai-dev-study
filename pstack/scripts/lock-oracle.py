@@ -42,13 +42,13 @@ class Journey:
 HOWTO = "docs/howto-verify.md"
 UNIT = CountFloor(
     "unit and architecture",
-    39,
+    41,
     r"`\./mvnw test`.*?Tests run: (\d+)",
     "target/surefire-reports/TEST-*.xml",
 )
 INTEGRATION = CountFloor(
     "InboxApiIT",
-    10,
+    14,
     r"`\./mvnw verify`.*?Tests run: (\d+)",
     "target/failsafe-reports/TEST-*InboxApiIT.xml",
 )
