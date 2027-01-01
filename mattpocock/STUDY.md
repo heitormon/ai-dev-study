@@ -1,6 +1,6 @@
 # Matt Pocock skills study
 
-This project is the Matt Pocock skills case in the [AI development study](../README.md). The artifact is the same webhook inbox as the pstack case. The build followed [mattpocock/skills](https://github.com/mattpocock/skills).
+This project is the Matt Pocock skills case in the [AI development study](../README.md). The artifact is the study webhook inbox. The build followed [mattpocock/skills](https://github.com/mattpocock/skills).
 
 ## Sources
 
@@ -35,7 +35,7 @@ Code uses the glossary: a retry returns the original **Stored Event**; the rate 
 - Green: `./mvnw verify` runs domain tests, **Inbox** tests, and `InboxApiIT`.
 - Live: `python3 scripts/prove-inbox.py` drives the packaged jar through health UP, create, read back, retry, invalid source, `../escape-probe`, newest-first list, missing id, concurrent 409, rate limit, restart, and health not UP when MongoDB is unreachable.
 
-That live bar covers every current pstack Feature Map journey and also drives newest-first order, the 409 race, restart, and health DOWN.
+Proof for this case is `./mvnw verify` plus that packaged-jar script. The next change stays on the glossary, ADRs, HTTP seam, and this live script.
 
 ## Leftover checks
 

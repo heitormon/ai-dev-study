@@ -14,6 +14,8 @@ Single-context. Read `GLOSSARY.md` and `docs/adr/`. See `docs/agents/domain.md`.
 
 ## Loop
 
+Use only the Matt Pocock skills named in `STUDY.md`. Keep this directory on that loop and on this project's own proof.
+
 1. Read `GLOSSARY.md` and the ADRs.
 2. Grill the change against those docs before editing.
 3. Drive `/tdd` at the HTTP seam and the domain types.
