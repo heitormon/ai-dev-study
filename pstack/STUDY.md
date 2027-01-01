@@ -64,6 +64,8 @@ Local verification closes the coding loop. A UAT host or a deployed artifact is 
 
 A green compile missed path traversal on `X-Delivery-Id`. Live HTTP wrote files outside the source directory. [`DeliveryId`](src/main/java/study/webhook/domain/DeliveryId.java) now rejects path separators. The [ingest Feature Map](.cursor/skills/verify-webhook-inbox/features/ingest.md) records that invalid delivery id returns HTTP 400.
 
+The verification CLI used to time `GET /events` with `measure-list` and write `measure-list.json`. That command timed whatever events were already stored, printed a hardcoded `limiterGuess`, and sat outside the Feature Map. Treat a timing from it as unverified. The command is retired. List proof stays on `query-list`, `query-filter`, `query-get`, `query-missing`, and `query-restart`.
+
 Repeated architecture corrections became ArchUnit rules. The rules use closed package sets. Use cases call ports. HTTP calls use cases. A new outbound adapter belongs in `infrastructure`.
 
 ## Walk the study

@@ -45,7 +45,7 @@ python3 .cursor/skills/verify-webhook-inbox/control-webhook-inbox cleanup
 
 `launch` writes process state under `artifacts/verify-webhook-inbox/`. Each launch uses its own MongoDB database. `cleanup` stops the process this run started. It keeps `state.json` and the other proof files in that directory.
 
-Drive every journey named in the [Feature Map](../.cursor/skills/verify-webhook-inbox/features/README.md). CI runs the same map with:
+Drive every journey named in the [Feature Map](../.cursor/skills/verify-webhook-inbox/features/README.md). List proof is `query-list` and the other query journeys. Leave `GET /events` timing out of verification. CI runs the same map with:
 
 ```bash
 python3 scripts/ci-live-verify.py

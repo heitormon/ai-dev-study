@@ -3,6 +3,7 @@
 
 The registry is the contract. Counts are floors, so the suite may grow.
 Lowering an entry here is a contract change and needs its own review.
+The retired `measure-list` command must stay out of the verification skill and CLI.
 """
 
 from __future__ import annotations
@@ -69,6 +70,9 @@ REQUIRED_TESTS = (
 )
 
 FEATURES = ".cursor/skills/verify-webhook-inbox/features/"
+SKILL = ".cursor/skills/verify-webhook-inbox/SKILL.md"
+CLI = ".cursor/skills/verify-webhook-inbox/control-webhook-inbox"
+RETIRED_TIMING = "measure-list"
 PROBE = "../escape-probe"
 PROBE_FILES = (
     TESTS + "domain/DeliveryIdTest.java",
@@ -166,6 +170,8 @@ DOC_CONTRACT = {
         "query-invalid-source",
         "query-restart",
         LIVE_SCRIPT,
+        RETIRED_TIMING,
+        "retired",
     )
     + LOOP_TOKENS,
     HOWTO: (
@@ -176,6 +182,7 @@ DOC_CONTRACT = {
         "ingest-missing-delivery",
         "query-malformed",
         "query-restart",
+        "Leave `GET /events` timing out of verification",
     )
     + LOOP_TOKENS,
     "docs/workflow.md": LOOP_TOKENS,
@@ -293,6 +300,14 @@ def check_docs() -> list[str]:
     return failures
 
 
+def check_retired_timing() -> list[str]:
+    failures = []
+    for path in (SKILL, CLI):
+        if RETIRED_TIMING in read(path):
+            failures.append("%s still offers retired %s" % (path, RETIRED_TIMING))
+    return failures
+
+
 def check_static() -> list[str]:
     return (
         check_documented_counts()
@@ -301,6 +316,7 @@ def check_static() -> list[str]:
         + check_journeys()
         + check_live_script()
         + check_docs()
+        + check_retired_timing()
         + check_workflow()
     )
 
@@ -360,6 +376,10 @@ class Weakening:
 
 def without(needle: str) -> Callable[[str], str]:
     return lambda text: text.replace(needle, "")
+
+
+def with_retired_timing(text: str) -> str:
+    return text + "\n%s\n" % RETIRED_TIMING
 
 
 def lower_documented(count: CountFloor) -> Callable[[str], str]:
@@ -455,6 +475,15 @@ def weakenings() -> list[Weakening]:
             )
             for token in tokens
         ]
+    cases += [
+        Weakening(
+            "restore %s in %s" % (RETIRED_TIMING, path),
+            path,
+            with_retired_timing,
+            "%s still offers retired %s" % (path, RETIRED_TIMING),
+        )
+        for path in (SKILL, CLI)
+    ]
     return cases
 
 
