@@ -71,7 +71,7 @@ Exercise the public HTTP routes. Do not write event documents by hand. Capture t
 python3 .cursor/skills/verify-webhook-inbox/control-webhook-inbox cleanup
 ```
 
-Cleanup kills only the pid in `state.json`. It deletes `state.json`. It leaves proof files in `artifacts/verify-webhook-inbox/`. The MongoDB database from that launch stays on the server.
+Cleanup kills only the pid in `state.json`. It keeps `state.json`, marked `"stopped": true`, with the other proof files in `artifacts/verify-webhook-inbox/`. The next launch overwrites it. The MongoDB database from that launch stays on the server.
 
 ## Helpers
 
