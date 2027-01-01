@@ -31,6 +31,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Check that the verification oracle is intact
+        run: python3 scripts/lock-oracle.py static
+
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -53,8 +56,14 @@ jobs:
       - name: Run unit, architecture, and integration tests
         run: ./mvnw -B verify
 
+      - name: Check executed test counts
+        run: python3 scripts/lock-oracle.py counts
+
       - name: Drive the packaged jar
         run: python3 scripts/ci-live-verify.py
+
+      - name: Check live verification evidence
+        run: python3 scripts/lock-oracle.py evidence
 
       - name: Upload test reports
         if: always()
@@ -72,7 +81,7 @@ jobs:
         with:
           name: pstack-live-verification
           path: pstack/artifacts/verify-webhook-inbox/
-          if-no-files-found: ignore
+          if-no-files-found: error
 
       - name: Upload packaged jar
         uses: actions/upload-artifact@v7

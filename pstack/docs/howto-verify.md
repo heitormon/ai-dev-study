@@ -30,7 +30,22 @@ python3 .cursor/skills/verify-webhook-inbox/control-webhook-inbox list --source 
 python3 .cursor/skills/verify-webhook-inbox/control-webhook-inbox cleanup
 ```
 
-`launch` writes process state under `artifacts/verify-webhook-inbox/`. Each launch uses its own MongoDB database. `cleanup` stops the process this run started. Proof files stay in that directory.
+`launch` writes process state under `artifacts/verify-webhook-inbox/`. Each launch uses its own MongoDB database. `cleanup` stops the process this run started. It keeps `state.json` and the other proof files in that directory.
+
+## Check that the oracle is intact
+
+```bash
+python3 scripts/lock-oracle.py
+```
+
+The lock fails when the checks in this guide get weaker. Its registry, at the top of `scripts/lock-oracle.py`, holds the test count floors, the required test classes, the path-traversal probe, the Feature Map journeys, and the required evidence files. The suite may grow past the floors.
+
+- `static` reads the files. CI runs it before the tests.
+- `counts` reads the reports from `./mvnw verify`. Skipped tests do not count.
+- `evidence` checks the proof files after the live run.
+- `prove` weakens a copy of the project in each way the registry covers, and requires `static` to reject every one. Run it after you change the lock.
+
+With no mode, the script runs `static`, and adds `counts` and `evidence` when their files exist.
 
 ## Check rate limit
 
