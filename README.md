@@ -10,7 +10,7 @@ The three projects are:
 
 The inbox receives a webhook, stores one event per delivery, and returns that event on retry. Each project implements that use case. The comparison looks at how each strategy plans the work, writes the code, proves the result, and leaves checks for the next change.
 
-Each project keeps its own study notes. pstack is the first completed case. Read the [pstack study](pstack/STUDY.md) for the sources, the loop, and the lessons from that build. Run the inbox from the [pstack tutorial](pstack/README.md).
+Each project keeps its own study notes. pstack is the first completed case. Read the [pstack study](pstack/STUDY.md) for the sources, the loop, and the lessons from that build. Run the inbox from the [pstack tutorial](pstack/README.md). Agents that change `pstack/` follow the study loop in [AGENTS.md](AGENTS.md).
 
 ## Comparison
 

@@ -2,7 +2,7 @@
 
 This project is the pstack case in the [AI development study](../README.md). The artifact is a Micronaut webhook inbox. The study asks whether an agent can close the coding loop on a real Java service. The agent understands the current code, designs the change, implements it, and proves the result on the running process. The project then keeps checks that fail when a later change drifts.
 
-[`README.md`](README.md) is the inbox tutorial. This page maps the pstack sources, the loop, and the lessons.
+[`README.md`](README.md) is the inbox tutorial. This page maps the pstack sources, the loop, and the lessons. Agents that open this checkout follow the loop in [`AGENTS.md`](AGENTS.md).
 
 ## Sources used for the study
 

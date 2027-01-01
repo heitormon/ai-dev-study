@@ -78,3 +78,4 @@ The status line is `HTTP/1.1 200`. The `id` is the same as the first response. T
 - For why ingest is idempotent and rate limited, read [Inbox design](docs/explanation.md).
 - For the four Part 2 workflow sequences, read [pstack workflow examples](docs/workflow.md).
 - For the pstack study notes, read [pstack study](STUDY.md).
+- Before you change this project, follow the study loop in [AGENTS.md](AGENTS.md).
