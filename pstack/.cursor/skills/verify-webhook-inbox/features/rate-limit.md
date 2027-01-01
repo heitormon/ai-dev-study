@@ -28,5 +28,5 @@ Preconditions:
 ## Gotchas
 
 - Reusing a source that already filled the window makes the first call of a new journey return 429.
-- The window is in memory. A process restart clears it. Event documents do not.
+- The window is in memory. A process restart clears it. Event documents do not. `query-restart` proves the documents survive.
 - Wait for the window to expire before reusing `limitdemo` on the same process.

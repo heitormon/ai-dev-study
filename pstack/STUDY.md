@@ -43,7 +43,7 @@ Read [pstack workflow examples](docs/workflow.md) for sequence diagrams of the f
 Each AI-development concern maps to a file in this project.
 
 - The verification skill is [`verify-webhook-inbox`](.cursor/skills/verify-webhook-inbox/SKILL.md). The CLI is `control-webhook-inbox`. The skill starts the packaged jar, drives HTTP, and writes JSON evidence under `artifacts/verify-webhook-inbox/`.
-- The Feature Map is [`features/README.md`](.cursor/skills/verify-webhook-inbox/features/README.md). It lists health, ingest, query, and rate limit from the user path.
+- The Feature Map is [`features/README.md`](.cursor/skills/verify-webhook-inbox/features/README.md). It lists health, ingest, query, and rate limit from the user path. The same journeys are `health-up`, `health-down`, `ingest-create`, `ingest-duplicate`, `ingest-conflict`, `ingest-invalid-source`, `ingest-invalid-delivery`, `ingest-dry-run`, `query-list`, `query-filter`, `query-get`, `query-missing`, `query-restart`, `limit-allow`, `limit-deny`, and `limit-duplicate-free`. [`scripts/ci-live-verify.py`](scripts/ci-live-verify.py) drives that map on the packaged jar.
 - The docs follow Diátaxis. Read the [inbox tutorial](README.md) to receive one webhook. Read [Verify a change](docs/howto-verify.md) to drive the live app. Look up routes in [HTTP reference](docs/reference.md). Read [Inbox design](docs/explanation.md) for the ingest rules. Read [pstack workflow examples](docs/workflow.md) for the Part 2 sequences.
 - Architecture is a failing test. [`ArchitectureTest`](src/test/java/study/webhook/ArchitectureTest.java) keeps `domain`, `port`, `application`, `http`, `config`, and `infrastructure` in their package roles. The same class rejects `Optional` as a method parameter.
 - Tests split by role. Domain tests call the types. Application tests mock `EventStore` and `RateLimiter`. Infrastructure tests cover `MongoEventStore` and `FixedWindowRateLimiter`. `./mvnw test` runs those unit and architecture tests. `./mvnw verify` also runs `InboxApiIT` against the embedded HTTP server.
@@ -71,6 +71,6 @@ Work from this directory. The Maven wrapper and the verification CLI live here.
 4. Drive the verification CLI from [Verify a change](docs/howto-verify.md).
 5. Read the [Feature Map](.cursor/skills/verify-webhook-inbox/features/README.md).
 
-## Still open
+## One verification contract
 
-The Feature Map names newest-first list order. The list journey checks that a stored delivery appears, and skips the order. Restart after persist is in [Inbox design](docs/explanation.md). The Feature Map omits that restart journey.
+The Feature Map, [`scripts/ci-live-verify.py`](scripts/ci-live-verify.py), and the docs name the same journeys. `query-list` stores two events with two `receivedAt` values and requires newest-first order. `ingest-conflict` races two inserts and requires HTTP 409, then a retry that returns the original id. `query-restart` stops the process, launches it again on the same database, and reads the stored event. `health-down` stops MongoDB and requires HTTP 503 with `"status":"DOWN"`. [`scripts/lock-oracle.py`](scripts/lock-oracle.py) fails when a named journey, a required token, or the live script drifts.

@@ -1,6 +1,6 @@
 ---
 name: verify-webhook-inbox
-description: Drive the Micronaut webhook inbox over HTTP, capture JSON evidence, and prove ingest, query, rate limit, and health. Use when verifying this repo, reproducing an inbox bug, or checking a change against the live API.
+description: Drive the Micronaut webhook inbox over HTTP, capture JSON evidence, and prove ingest, query, rate limit, health, restart, and the 409 race. Use when verifying this repo, reproducing an inbox bug, or checking a change against the live API.
 ---
 
 # Verify webhook inbox
@@ -44,6 +44,7 @@ Doctor is read-only. It checks that the recorded pid is alive and that `/health`
 python3 .cursor/skills/verify-webhook-inbox/control-webhook-inbox health
 python3 .cursor/skills/verify-webhook-inbox/control-webhook-inbox ingest --source github --delivery-id d1 --body '{"action":"opened"}'
 python3 .cursor/skills/verify-webhook-inbox/control-webhook-inbox ingest --source github --delivery-id d1 --body '{"action":"opened"}' --dry-run
+python3 .cursor/skills/verify-webhook-inbox/control-webhook-inbox ingest-race --source race0 --delivery-id race-0 --body '{"action":"race"}'
 python3 .cursor/skills/verify-webhook-inbox/control-webhook-inbox list --source github
 python3 .cursor/skills/verify-webhook-inbox/control-webhook-inbox get --id <uuid>
 python3 .cursor/skills/verify-webhook-inbox/control-webhook-inbox measure-list --n 20
@@ -51,7 +52,13 @@ python3 .cursor/skills/verify-webhook-inbox/control-webhook-inbox measure-list -
 
 `--dry-run` on ingest prints the request and sends nothing. Confirm that by listing events after a dry run.
 
-Use the feature files for the full journeys.
+`ingest-race` posts the same delivery twice at once. Repeat until one response is HTTP 409, then retry ingest and read the original id.
+
+Restart keeps the MongoDB database: read `runId` from `state.json`, run `cleanup`, then `launch --run-id <runId>`.
+
+Health DOWN needs MongoDB stopped. `health` waits up to 40 seconds, because the MongoDB driver can take about 30 seconds to report the outage.
+
+Use the feature files for the full journeys. Drive every named sub-feature. `python3 scripts/ci-live-verify.py` executes that same map.
 
 ## Evidence
 
@@ -60,6 +67,7 @@ Proof lives in `artifacts/verify-webhook-inbox/`. Keep at least:
 - `state.json` from launch
 - command JSON on stdout
 - `last-ingest.json` after ingest
+- `last-ingest-race.json` after `ingest-race`
 - `measure-list.json` after a timing run
 - `server.log`
 

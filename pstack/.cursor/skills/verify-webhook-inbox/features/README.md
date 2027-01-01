@@ -2,6 +2,8 @@
 
 This directory is the maintained source for verifying the user-facing HTTP behavior of the webhook inbox. Read this index, then use the matching feature file.
 
+The Feature Map, [`scripts/ci-live-verify.py`](../../../../scripts/ci-live-verify.py), and the docs name the same journeys. Drive every named sub-feature. CI runs that script against the packaged jar.
+
 ## Baseline preconditions
 
 - Build with `./mvnw -DskipTests package` on JDK 25.
@@ -15,6 +17,7 @@ This directory is the maintained source for verifying the user-facing HTTP behav
 - Use the CLI commands in each feature file. Do not invent curl flags unless a file says to.
 - Prefer a fresh `--delivery-id` unless the journey is about duplicates.
 - Capture command JSON. A status code alone is incomplete when the file asks for a later read.
+- Restart reuses the launch database: keep `runId` from `state.json`, run `cleanup`, then `launch --run-id <runId>`.
 
 ## Proof and skip reporting
 
@@ -24,7 +27,7 @@ This directory is the maintained source for verifying the user-facing HTTP behav
 
 ## Features
 
-- [Health](./health.md) covers `GET /health`.
-- [Ingest](./ingest.md) covers new deliveries, duplicates, and invalid input.
-- [Query](./query.md) covers list, filter, and get by id.
+- [Health](./health.md) covers `health-up` and `health-down` for `GET /health`.
+- [Ingest](./ingest.md) covers new deliveries, duplicates, the 409 race, and invalid input.
+- [Query](./query.md) covers newest-first list with two timestamps, filter, get by id, and `query-restart` after persist.
 - [Rate limit](./rate-limit.md) covers the per-source window for new deliveries.

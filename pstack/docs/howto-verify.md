@@ -32,6 +32,14 @@ python3 .cursor/skills/verify-webhook-inbox/control-webhook-inbox cleanup
 
 `launch` writes process state under `artifacts/verify-webhook-inbox/`. Each launch uses its own MongoDB database. `cleanup` stops the process this run started. It keeps `state.json` and the other proof files in that directory.
 
+Drive every journey named in the [Feature Map](../.cursor/skills/verify-webhook-inbox/features/README.md). CI runs the same map with:
+
+```bash
+python3 scripts/ci-live-verify.py
+```
+
+That script covers `health-up`, `health-down`, ingest including `ingest-conflict`, `query-list` with two timestamps, `query-restart`, and the rate-limit journeys.
+
 ## Check the ingest race and retry property
 
 After a change to ingest or `MongoEventStore`, run:
@@ -48,7 +56,7 @@ The property is: two deliveries with the same source and `X-Delivery-Id` never s
 python3 scripts/lock-oracle.py
 ```
 
-The lock fails when the checks in this guide get weaker. Its registry, at the top of `scripts/lock-oracle.py`, holds the test count floors, the required test classes, the path-traversal probe, the Feature Map journeys, and the required evidence files. The suite may grow past the floors.
+The lock fails when the checks in this guide get weaker. Its registry, at the top of `scripts/lock-oracle.py`, holds the test count floors, the required test classes, the path-traversal probe, the Feature Map journeys, the live-script tokens, the documented journey names, and the required evidence files. The suite may grow past the floors.
 
 - `static` reads the files. CI runs it before the tests.
 - `counts` reads the reports from `./mvnw verify`. Skipped tests do not count.
