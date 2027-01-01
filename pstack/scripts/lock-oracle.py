@@ -78,20 +78,24 @@ PROBE_FILES = (
 )
 
 JOURNEYS = {
-    "health.md": (Journey("health-up", ("UP", "HTTP 200")),),
+    "health.md": (
+        Journey("health-up", ("UP", "HTTP 200")),
+        Journey("health-down", ("DOWN", "503"), ("docker compose stop mongo", "unreachable")),
+    ),
     "ingest.md": (
         Journey("ingest-create", ("201",)),
         Journey("ingest-duplicate", ("200",)),
-        Journey("ingest-conflict", ("409",)),
+        Journey("ingest-conflict", ("409",), ("ingest-race",)),
         Journey("ingest-invalid-source", ("400",)),
         Journey("ingest-invalid-delivery", ("400",), (PROBE,)),
         Journey("ingest-dry-run"),
     ),
     "query.md": (
-        Journey("query-list", ("newest first",)),
+        Journey("query-list", ("newest first",), ("receivedAt", "verify-order-old", "verify-order-new")),
         Journey("query-filter"),
         Journey("query-get"),
         Journey("query-missing", ("404",)),
+        Journey("query-restart", ("same event",), ("--run-id", "persist-1")),
     ),
     "rate-limit.md": (
         Journey("limit-allow"),
@@ -108,6 +112,38 @@ FEATURE_LINKS = (
 
 WORKFLOW = "../.github/workflows/pstack.yml"
 WORKFLOW_MODES = ("static", "counts", "evidence")
+LIVE_SCRIPT = "scripts/ci-live-verify.py"
+LIVE_SCRIPT_TOKENS = (
+    "health-up",
+    "health-down",
+    "ingest-create",
+    "ingest-duplicate",
+    "ingest-conflict",
+    "ingest-race",
+    "ingest-invalid-source",
+    "ingest-invalid-delivery",
+    "ingest-dry-run",
+    "query-list",
+    "query-filter",
+    "query-get",
+    "query-missing",
+    "query-restart",
+    "verify-order-old",
+    "verify-order-new",
+    "receivedAt",
+    "--run-id",
+    "docker compose stop mongo",
+    "limit-allow",
+    "limit-deny",
+    "limit-duplicate-free",
+)
+DOC_CONTRACT = {
+    "STUDY.md": ("health-down", "ingest-conflict", "query-list", "query-restart", LIVE_SCRIPT),
+    HOWTO: ("Feature Map", LIVE_SCRIPT, "health-down", "ingest-conflict", "query-restart"),
+    "docs/explanation.md": ("query-restart", "health-down", "ingest-conflict"),
+    "docs/reference.md": ("newest first", "409", "not `UP`"),
+    FEATURES + "README.md": ("ci-live-verify.py", "health-down", "query-restart", "409"),
+}
 
 EVIDENCE = "artifacts/verify-webhook-inbox/"
 REQUIRED_EVIDENCE = ("state.json", "last-ingest.json", "server.log")
@@ -178,18 +214,48 @@ def workflow_step(mode: str) -> re.Pattern[str]:
     return re.compile(r"^ *(?:- )?run: python3 scripts/lock-oracle\.py %s *$" % mode, re.MULTILINE)
 
 
+def live_verify_step() -> re.Pattern[str]:
+    return re.compile(r"^ *(?:- )?run: python3 scripts/ci-live-verify\.py *$", re.MULTILINE)
+
+
 def check_workflow() -> list[str]:
     text = read(WORKFLOW)
-    return [
+    failures = [
         ".github/workflows/pstack.yml no longer runs: python3 scripts/lock-oracle.py %s" % mode
         for mode in WORKFLOW_MODES
         if not workflow_step(mode).search(text)
     ]
+    if not live_verify_step().search(text):
+        failures.append(".github/workflows/pstack.yml no longer runs: python3 scripts/ci-live-verify.py")
+    return failures
+
+
+def check_live_script() -> list[str]:
+    text = read(LIVE_SCRIPT)
+    return [
+        "%s no longer drives %s" % (LIVE_SCRIPT, token)
+        for token in LIVE_SCRIPT_TOKENS
+        if token not in text
+    ]
+
+
+def check_docs() -> list[str]:
+    failures = []
+    for path, tokens in DOC_CONTRACT.items():
+        text = read(path)
+        failures += ["%s no longer names %s" % (path, token) for token in tokens if token not in text]
+    return failures
 
 
 def check_static() -> list[str]:
     return (
-        check_documented_counts() + check_required_tests() + check_probe() + check_journeys() + check_workflow()
+        check_documented_counts()
+        + check_required_tests()
+        + check_probe()
+        + check_journeys()
+        + check_live_script()
+        + check_docs()
+        + check_workflow()
     )
 
 
@@ -316,6 +382,33 @@ def weakenings() -> list[Weakening]:
         )
         for mode in WORKFLOW_MODES
     ]
+    cases.append(
+        Weakening(
+            "drop live verify from the workflow",
+            WORKFLOW,
+            lambda text: live_verify_step().sub("", text),
+            "no longer runs: python3 scripts/ci-live-verify.py",
+        )
+    )
+    cases += [
+        Weakening(
+            "remove %s from the live script" % token,
+            LIVE_SCRIPT,
+            without(token),
+            "%s no longer drives %s" % (LIVE_SCRIPT, token),
+        )
+        for token in LIVE_SCRIPT_TOKENS
+    ]
+    for path, tokens in DOC_CONTRACT.items():
+        cases += [
+            Weakening(
+                "remove %s from %s" % (token, path),
+                path,
+                without(token),
+                "%s no longer names %s" % (path, token),
+            )
+            for token in tokens
+        ]
     return cases
 
 

@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Drive the packaged inbox through the Feature Map journeys."""
+"""Drive the packaged inbox through every Feature Map journey."""
 
 from __future__ import annotations
 
 import json
 import subprocess
 import sys
+import time
+from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -13,12 +15,37 @@ CLI = [
     sys.executable,
     str(ROOT / ".cursor/skills/verify-webhook-inbox/control-webhook-inbox"),
 ]
+STATE_PATH = ROOT / "artifacts/verify-webhook-inbox/state.json"
 MISSING_ID = "00000000-0000-4000-8000-000000000000"
+JOURNEYS = (
+    "health-up",
+    "health-down",
+    "ingest-create",
+    "ingest-duplicate",
+    "ingest-conflict",
+    "ingest-invalid-source",
+    "ingest-invalid-delivery",
+    "ingest-dry-run",
+    "query-list",
+    "query-filter",
+    "query-get",
+    "query-missing",
+    "query-restart",
+    "limit-allow",
+    "limit-deny",
+    "limit-duplicate-free",
+)
 
 
 def fail(message: str) -> None:
     sys.stderr.write(message + "\n")
     raise SystemExit(1)
+
+
+def announce(journey: str) -> None:
+    if journey not in JOURNEYS:
+        fail("unknown journey %s" % journey)
+    sys.stdout.write("journey %s\n" % journey)
 
 
 def run_cli(*args: str) -> subprocess.CompletedProcess[str]:
@@ -76,25 +103,90 @@ def header(headers: dict, name: str):
     return None
 
 
-def launch() -> None:
-    require_ok(run_cli("launch"), "launch")
+def load_state() -> dict:
+    if not STATE_PATH.is_file():
+        fail("launch did not write state.json")
+    return json.loads(STATE_PATH.read_text())
+
+
+def parse_received_at(value: str) -> datetime:
+    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+
+def compose(*args: str) -> None:
+    completed = subprocess.run(
+        ["docker", "compose", *args],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    if completed.returncode != 0:
+        fail("docker compose %s failed: %s" % (" ".join(args), completed.stderr.strip()))
+
+
+def wait_for_mongo() -> None:
+    for _ in range(40):
+        completed = subprocess.run(
+            [
+                "docker",
+                "compose",
+                "exec",
+                "-T",
+                "mongo",
+                "mongosh",
+                "--quiet",
+                "--eval",
+                "db.runCommand({ ping: 1 }).ok",
+            ],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+        )
+        if completed.returncode == 0 and "1" in completed.stdout:
+            return
+        time.sleep(0.5)
+    fail("MongoDB did not become reachable")
+
+
+def launch(run_id: str | None = None) -> dict:
+    args = ["launch"]
+    if run_id:
+        args += ["--run-id", run_id]
+    require_ok(run_cli(*args), "launch")
     doctor = require_ok(run_cli("doctor"), "doctor")
     if not isinstance(doctor, dict) or doctor.get("ok") is not True:
         fail("doctor did not report ok")
+    return load_state()
 
 
 def cleanup() -> None:
     run_cli("cleanup")
 
 
-def verify_health() -> None:
+def verify_health_up() -> None:
+    announce("health-up")
     health = require_status(run_cli("health"), "health", 200, True)
     body = health.get("body") or {}
     if body.get("status") != "UP":
         fail("health body status is not UP")
 
 
+def verify_health_down() -> None:
+    announce("health-down")
+    # docker compose stop mongo makes GET /health report DOWN.
+    compose("stop", "mongo")
+    try:
+        health = require_status(run_cli("health"), "health down", 503, False)
+        body = health.get("body") or {}
+        if body.get("status") != "DOWN":
+            fail("health body status is not DOWN")
+    finally:
+        compose("start", "mongo")
+        wait_for_mongo()
+
+
 def verify_ingest() -> str:
+    announce("ingest-create")
     created = require_status(
         run_cli(
             "ingest",
@@ -117,6 +209,7 @@ def verify_ingest() -> str:
     if (fetched.get("body") or {}).get("deliveryId") != "verify-ingest-1":
         fail("get after create did not return deliveryId verify-ingest-1")
 
+    announce("ingest-duplicate")
     duplicate = require_status(
         run_cli(
             "ingest",
@@ -134,6 +227,76 @@ def verify_ingest() -> str:
     if (duplicate.get("body") or {}).get("id") != event_id:
         fail("duplicate ingest returned a different id")
 
+    announce("ingest-conflict")
+    conflict_id = None
+    conflict_delivery = None
+    for attempt in range(20):
+        source = "race%s" % attempt
+        delivery_id = "race-%s" % attempt
+        raced = require_ok(
+            run_cli(
+                "ingest-race",
+                "--source",
+                source,
+                "--delivery-id",
+                delivery_id,
+                "--body",
+                '{"action":"race"}',
+            ),
+            "ingest-race %s" % delivery_id,
+        )
+        if not isinstance(raced, dict):
+            fail("ingest-race JSON must be an object")
+        responses = raced.get("responses") or []
+        statuses = [item.get("status") for item in responses]
+        if 409 in statuses:
+            created_race = next(
+                (item for item in responses if item.get("status") in (200, 201)),
+                None,
+            )
+            conflict_id = ((created_race or {}).get("body") or {}).get("id")
+            conflict_delivery = delivery_id
+            break
+    if conflict_delivery is None:
+        fail("ingest-conflict never returned HTTP 409")
+    conflict_source = "race%s" % conflict_delivery.split("-", 1)[1]
+
+    retry = require_status(
+        run_cli(
+            "ingest",
+            "--source",
+            conflict_source,
+            "--delivery-id",
+            conflict_delivery,
+            "--body",
+            '{"action":"race"}',
+        ),
+        "ingest conflict retry",
+        200,
+        True,
+    )
+    retry_id = (retry.get("body") or {}).get("id")
+    if not retry_id:
+        fail("conflict retry did not return an id")
+    if conflict_id and retry_id != conflict_id:
+        fail("conflict retry returned a different id")
+    listed = require_status(
+        run_cli("list", "--source", conflict_source),
+        "list race source",
+        200,
+        True,
+    )
+    raced_events = [
+        event
+        for event in (listed.get("body") or [])
+        if event.get("deliveryId") == conflict_delivery
+    ]
+    if len(raced_events) != 1:
+        fail("conflict race stored %s events for %s" % (len(raced_events), conflict_delivery))
+    if raced_events[0].get("id") != retry_id:
+        fail("conflict retry id does not match the stored event")
+
+    announce("ingest-invalid-source")
     require_status(
         run_cli(
             "ingest",
@@ -148,6 +311,7 @@ def verify_ingest() -> str:
         400,
         False,
     )
+    announce("ingest-invalid-delivery")
     require_status(
         run_cli(
             "ingest",
@@ -163,6 +327,7 @@ def verify_ingest() -> str:
         False,
     )
 
+    announce("ingest-dry-run")
     dry_run = require_ok(
         run_cli(
             "ingest",
@@ -186,54 +351,118 @@ def verify_ingest() -> str:
     return event_id
 
 
-def verify_query(created_id: str) -> None:
-    seeded = require_status(
+def verify_query() -> str:
+    announce("query-list")
+    older = require_status(
         run_cli(
             "ingest",
             "--source",
-            "github",
+            "orderdemo",
             "--delivery-id",
-            "verify-query-1",
+            "verify-order-old",
             "--body",
-            '{"action":"opened"}',
+            '{"n":1}',
         ),
-        "ingest query seed",
+        "ingest order old",
         201,
         True,
     )
-    query_id = (seeded.get("body") or {}).get("id")
-    if not query_id:
-        fail("query seed did not return an id")
+    older_body = older.get("body") or {}
+    older_at = older_body.get("receivedAt")
+    if not older_at:
+        fail("older order event did not return receivedAt")
+
+    time.sleep(0.02)
+    newer = require_status(
+        run_cli(
+            "ingest",
+            "--source",
+            "orderdemo",
+            "--delivery-id",
+            "verify-order-new",
+            "--body",
+            '{"n":2}',
+        ),
+        "ingest order new",
+        201,
+        True,
+    )
+    newer_body = newer.get("body") or {}
+    newer_at = newer_body.get("receivedAt")
+    query_id = newer_body.get("id")
+    if not query_id or not newer_at:
+        fail("newer order event did not return id and receivedAt")
+    if parse_received_at(newer_at) <= parse_received_at(older_at):
+        fail("order events did not get two timestamps")
 
     listed = require_status(run_cli("list"), "list", 200, True)
     events = listed.get("body") or []
-    if not any(event.get("deliveryId") == "verify-query-1" for event in events):
-        fail("list did not include verify-query-1")
-    if events and events[0].get("id") != query_id:
+    delivery_ids = [event.get("deliveryId") for event in events]
+    if "verify-order-new" not in delivery_ids or "verify-order-old" not in delivery_ids:
+        fail("list did not include both order events")
+    if delivery_ids.index("verify-order-new") > delivery_ids.index("verify-order-old"):
         fail("list is not newest first")
+    received = [event.get("receivedAt") for event in events]
+    if received != sorted(received, reverse=True):
+        fail("list receivedAt values are not newest first")
 
+    announce("query-filter")
     filtered = require_status(
-        run_cli("list", "--source", "github"),
-        "list github",
+        run_cli("list", "--source", "orderdemo"),
+        "list orderdemo",
         200,
         True,
     )
-    github_events = filtered.get("body") or []
-    if not github_events:
-        fail("github filter returned no events")
-    if any(event.get("source") != "github" for event in github_events):
-        fail("github filter returned another source")
+    order_events = filtered.get("body") or []
+    if not order_events:
+        fail("orderdemo filter returned no events")
+    if any(event.get("source") != "orderdemo" for event in order_events):
+        fail("orderdemo filter returned another source")
+    if order_events[0].get("deliveryId") != "verify-order-new":
+        fail("filtered list is not newest first")
 
+    announce("query-get")
     fetched = require_status(run_cli("get", "--id", query_id), "get query", 200, True)
     if (fetched.get("body") or {}).get("id") != query_id:
         fail("get by id did not return the stored event")
-    if created_id == query_id:
-        fail("query seed reused the ingest event id")
 
+    announce("query-missing")
     require_status(run_cli("get", "--id", MISSING_ID), "get missing", 404, False)
+    return query_id
+
+
+def verify_restart() -> None:
+    announce("query-restart")
+    created = require_status(
+        run_cli(
+            "ingest",
+            "--source",
+            "persistdemo",
+            "--delivery-id",
+            "persist-1",
+            "--body",
+            '{"k":1}',
+        ),
+        "ingest persist",
+        201,
+        True,
+    )
+    event_id = (created.get("body") or {}).get("id")
+    if not event_id:
+        fail("persist ingest did not return an id")
+    run_id = load_state().get("runId")
+    if not run_id:
+        fail("state.json did not record runId")
+    cleanup()
+    launch(run_id)
+    fetched = require_status(run_cli("get", "--id", event_id), "get after restart", 200, True)
+    body = fetched.get("body") or {}
+    if body.get("id") != event_id or body.get("deliveryId") != "persist-1":
+        fail("restart did not return the stored event")
 
 
 def verify_rate_limit() -> None:
+    announce("limit-allow")
     for index in range(1, 6):
         require_status(
             run_cli(
@@ -250,6 +479,7 @@ def verify_rate_limit() -> None:
             True,
         )
 
+    announce("limit-deny")
     denied = require_status(
         run_cli(
             "ingest",
@@ -268,6 +498,7 @@ def verify_rate_limit() -> None:
     if not retry_after:
         fail("rate-limited ingest did not include Retry-After")
 
+    announce("limit-duplicate-free")
     cleanup()
     launch()
     first = require_status(
@@ -320,12 +551,15 @@ def main() -> None:
     cleanup()
     try:
         launch()
-        verify_health()
-        created_id = verify_ingest()
-        verify_query(created_id)
+        verify_health_up()
+        verify_ingest()
+        verify_query()
+        verify_restart()
         verify_rate_limit()
+        verify_health_down()
     finally:
         cleanup()
+        compose("start", "mongo")
     sys.stdout.write("live verification passed\n")
 
 
