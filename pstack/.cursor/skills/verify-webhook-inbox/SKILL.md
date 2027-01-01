@@ -49,7 +49,6 @@ python3 .cursor/skills/verify-webhook-inbox/control-webhook-inbox ingest --sourc
 python3 .cursor/skills/verify-webhook-inbox/control-webhook-inbox ingest-race --source race0 --delivery-id race-0 --body '{"action":"race"}'
 python3 .cursor/skills/verify-webhook-inbox/control-webhook-inbox list --source github
 python3 .cursor/skills/verify-webhook-inbox/control-webhook-inbox get --id <uuid>
-python3 .cursor/skills/verify-webhook-inbox/control-webhook-inbox measure-list --n 20
 ```
 
 `--dry-run` on ingest prints the request and sends nothing. Confirm that by listing events after a dry run.
@@ -72,7 +71,6 @@ Proof lives in `artifacts/verify-webhook-inbox/`. Keep at least:
 - command JSON on stdout
 - `last-ingest.json` after ingest
 - `last-ingest-race.json` after `ingest-race`
-- `measure-list.json` after a timing run
 - `server.log`
 
 Exercise the public HTTP routes. Do not write event documents by hand. Capture the ingest response and the later `get` or `list` that shows the stored event.

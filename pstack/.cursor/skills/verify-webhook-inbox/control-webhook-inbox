@@ -345,31 +345,6 @@ def cmd_get(args) -> None:
         raise SystemExit(1)
 
 
-def cmd_measure_list(args) -> None:
-    state = load_state()
-    samples = []
-    url = state["baseUrl"] + "/events"
-    for _ in range(args.n):
-        started = time.perf_counter()
-        status, _, body, _ = request("GET", url)
-        elapsed_ms = (time.perf_counter() - started) * 1000
-        if status != 200:
-            die("List request failed with HTTP %s." % status, "Run doctor, then retry measure-list.")
-        samples.append(elapsed_ms)
-    samples_sorted = sorted(samples)
-    mid = len(samples_sorted) // 2
-    report = {
-        "n": args.n,
-        "minMs": round(samples_sorted[0], 3),
-        "medianMs": round(samples_sorted[mid], 3),
-        "maxMs": round(samples_sorted[-1], 3),
-        "eventCount": len(body) if isinstance(body, list) else None,
-        "limiterGuess": "local HTTP plus in-memory list of stored events",
-    }
-    (ARTIFACTS / "measure-list.json").write_text(json.dumps(report, indent=2) + "\n")
-    emit(report, True)
-
-
 def cmd_cleanup(args) -> None:
     if not STATE_PATH.exists():
         emit({"cleaned": False, "reason": "no state file"}, True)
@@ -439,10 +414,6 @@ def build_parser() -> argparse.ArgumentParser:
     get_cmd = sub.add_parser("get", help="GET /events/{id}.")
     get_cmd.add_argument("--id", required=True)
     get_cmd.set_defaults(func=cmd_get)
-
-    measure = sub.add_parser("measure-list", help="Time repeated GET /events calls.")
-    measure.add_argument("--n", type=int, default=20)
-    measure.set_defaults(func=cmd_measure_list)
 
     cleanup = sub.add_parser("cleanup", help="Stop the process recorded by launch. Keep proof files.")
     cleanup.set_defaults(func=cmd_cleanup)
