@@ -318,7 +318,6 @@ def cmd_cleanup(args) -> None:
         return
     state = json.loads(STATE_PATH.read_text())
     pid = int(state["pid"])
-    # The file outlives the process, so the OS may have given this pid to another one.
     if state.get("stopped"):
         emit({"cleaned": False, "reason": "already stopped", "pid": pid}, True)
         return
