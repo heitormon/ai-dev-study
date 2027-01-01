@@ -44,6 +44,8 @@ Doctor is read-only. It checks that the recorded pid is alive and that `/health`
 python3 .cursor/skills/verify-webhook-inbox/control-webhook-inbox health
 python3 .cursor/skills/verify-webhook-inbox/control-webhook-inbox ingest --source github --delivery-id d1 --body '{"action":"opened"}'
 python3 .cursor/skills/verify-webhook-inbox/control-webhook-inbox ingest --source github --delivery-id d1 --body '{"action":"opened"}' --dry-run
+python3 .cursor/skills/verify-webhook-inbox/control-webhook-inbox ingest --source github --omit-delivery-id --body '{"action":"opened"}'
+python3 .cursor/skills/verify-webhook-inbox/control-webhook-inbox ingest --source github --delivery-id array-body --body '[]' --raw-body
 python3 .cursor/skills/verify-webhook-inbox/control-webhook-inbox ingest-race --source race0 --delivery-id race-0 --body '{"action":"race"}'
 python3 .cursor/skills/verify-webhook-inbox/control-webhook-inbox list --source github
 python3 .cursor/skills/verify-webhook-inbox/control-webhook-inbox get --id <uuid>
@@ -51,6 +53,8 @@ python3 .cursor/skills/verify-webhook-inbox/control-webhook-inbox measure-list -
 ```
 
 `--dry-run` on ingest prints the request and sends nothing. Confirm that by listing events after a dry run.
+
+`--omit-delivery-id` posts with no `X-Delivery-Id`. `--raw-body` sends `--body` as-is, so a JSON array can reach the server.
 
 `ingest-race` posts the same delivery twice at once. Repeat until one response is HTTP 409, then retry ingest and read the original id.
 

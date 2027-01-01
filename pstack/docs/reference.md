@@ -54,11 +54,11 @@ A `429` response includes `Retry-After` in seconds.
 
 ## `GET /events`
 
-Returns stored events, newest first. Optional query `source` filters by source id.
+Returns stored events, newest first. Optional query `source` filters by source id. An invalid `source` returns `400`.
 
 ## `GET /events/{id}`
 
-Returns one stored event. `id` must be a UUID. Unknown ids return `404`.
+Returns one stored event. `id` must be a UUID. An id that is not a UUID returns `400`. Unknown ids return `404`.
 
 ## Error body
 

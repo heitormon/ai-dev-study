@@ -25,11 +25,15 @@ JOURNEYS = (
     "ingest-conflict",
     "ingest-invalid-source",
     "ingest-invalid-delivery",
+    "ingest-missing-delivery",
+    "ingest-invalid-body",
     "ingest-dry-run",
     "query-list",
     "query-filter",
     "query-get",
     "query-missing",
+    "query-malformed",
+    "query-invalid-source",
     "query-restart",
     "limit-allow",
     "limit-deny",
@@ -326,6 +330,52 @@ def verify_ingest() -> str:
         400,
         False,
     )
+    require_status(
+        run_cli(
+            "ingest",
+            "--source",
+            "github",
+            "--delivery-id",
+            "abc\x01def",
+            "--body",
+            '{"action":"opened"}',
+        ),
+        "ingest invalid delivery control",
+        400,
+        False,
+    )
+
+    announce("ingest-missing-delivery")
+    require_status(
+        run_cli(
+            "ingest",
+            "--source",
+            "github",
+            "--omit-delivery-id",
+            "--body",
+            '{"action":"opened"}',
+        ),
+        "ingest missing delivery id",
+        400,
+        False,
+    )
+
+    announce("ingest-invalid-body")
+    require_status(
+        run_cli(
+            "ingest",
+            "--source",
+            "github",
+            "--delivery-id",
+            "array-body",
+            "--body",
+            "[]",
+            "--raw-body",
+        ),
+        "ingest invalid body",
+        400,
+        False,
+    )
 
     announce("ingest-dry-run")
     dry_run = require_ok(
@@ -428,6 +478,12 @@ def verify_query() -> str:
 
     announce("query-missing")
     require_status(run_cli("get", "--id", MISSING_ID), "get missing", 404, False)
+
+    announce("query-malformed")
+    require_status(run_cli("get", "--id", "not-a-uuid"), "get malformed", 400, False)
+
+    announce("query-invalid-source")
+    require_status(run_cli("list", "--source", "GitHub"), "list invalid source", 400, False)
     return query_id
 
 

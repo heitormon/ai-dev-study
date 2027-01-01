@@ -51,7 +51,9 @@ Drive every journey named in the [Feature Map](../.cursor/skills/verify-webhook-
 python3 scripts/ci-live-verify.py
 ```
 
-That script covers `health-up`, `health-down`, ingest including `ingest-conflict`, `query-list` with two timestamps, `query-restart`, and the rate-limit journeys.
+That script covers `health-up`, `health-down`, ingest including `ingest-conflict`, `ingest-missing-delivery`, and `ingest-invalid-body`, `query-list` with two timestamps, `query-malformed`, `query-invalid-source`, `query-restart`, and the rate-limit journeys.
+
+A maintain pass drives every named journey on the packaged jar. If a mapped behavior fails, report the regression. Do not weaken the Feature Map, drop a probe, or lower an oracle floor to make the pass succeed.
 
 ## Check the ingest race and retry property
 
