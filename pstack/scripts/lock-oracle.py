@@ -72,6 +72,20 @@ REQUIRED_TESTS = (
 FEATURES = ".cursor/skills/verify-webhook-inbox/features/"
 SKILL = ".cursor/skills/verify-webhook-inbox/SKILL.md"
 CLI = ".cursor/skills/verify-webhook-inbox/control-webhook-inbox"
+PLUGIN_SKILLS = (
+    "architect",
+    "arena",
+    "how",
+    "poteto-mode",
+    "recall",
+    "tdd",
+    "teach",
+    "why",
+)
+PLUGIN_AGENTS = (
+    ".cursor/agents/poteto-agent.md",
+    ".cursor/agents/comment-sicko.md",
+)
 RETIRED_TIMING = "measure-list"
 PROBE = "../escape-probe"
 PROBE_FILES = (
@@ -159,7 +173,17 @@ LOOP_TOKENS = (
     "even when the unit test is green",
 )
 DOC_CONTRACT = {
-    "AGENTS.md": LOOP_TOKENS + ("verify-webhook-inbox", "packaged jar"),
+    "AGENTS.md": LOOP_TOKENS
+    + (
+        "verify-webhook-inbox",
+        "packaged jar",
+        "/how",
+        "/why",
+        "/teach",
+        "/recall",
+        "/architect",
+        "poteto-mode",
+    ),
     "STUDY.md": (
         "health-down",
         "ingest-conflict",
@@ -172,6 +196,13 @@ DOC_CONTRACT = {
         LIVE_SCRIPT,
         RETIRED_TIMING,
         "retired",
+        "/how",
+        "/why",
+        "/teach",
+        "/recall",
+        "/architect",
+        "poteto-mode",
+        ".cursor/skills/",
     )
     + LOOP_TOKENS,
     HOWTO: (
@@ -308,6 +339,24 @@ def check_retired_timing() -> list[str]:
     return failures
 
 
+def plugin_skill_path(name: str) -> str:
+    return ".cursor/skills/%s/SKILL.md" % name
+
+
+def check_plugin_flow() -> list[str]:
+    failures = [
+        "plugin skill is missing: %s" % plugin_skill_path(name)
+        for name in PLUGIN_SKILLS
+        if not (PSTACK / plugin_skill_path(name)).is_file()
+    ]
+    failures += [
+        "plugin agent is missing: %s" % path
+        for path in PLUGIN_AGENTS
+        if not (PSTACK / path).is_file()
+    ]
+    return failures
+
+
 def check_static() -> list[str]:
     return (
         check_documented_counts()
@@ -317,6 +366,7 @@ def check_static() -> list[str]:
         + check_live_script()
         + check_docs()
         + check_retired_timing()
+        + check_plugin_flow()
         + check_workflow()
     )
 
@@ -483,6 +533,24 @@ def weakenings() -> list[Weakening]:
             "%s still offers retired %s" % (path, RETIRED_TIMING),
         )
         for path in (SKILL, CLI)
+    ]
+    cases += [
+        Weakening(
+            "remove plugin skill %s" % name,
+            plugin_skill_path(name),
+            lambda _: None,
+            "plugin skill is missing: %s" % plugin_skill_path(name),
+        )
+        for name in PLUGIN_SKILLS
+    ]
+    cases += [
+        Weakening(
+            "remove plugin agent %s" % path,
+            path,
+            lambda _: None,
+            "plugin agent is missing: %s" % path,
+        )
+        for path in PLUGIN_AGENTS
     ]
     return cases
 
