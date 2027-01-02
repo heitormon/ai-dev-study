@@ -24,13 +24,13 @@ Readable copies of the articles:
 - [Part 1 on poteto.fyi](https://poteto.fyi/en/articles/the-complete-guide-to-pstack-pt-1/)
 - [Part 2 on poteto.fyi](https://poteto.fyi/en/articles/the-complete-guide-to-pstack-pt-2/)
 
-The study read the plugin from the installed Cursor copy. This project keeps the verification skill [`verify-webhook-inbox`](.cursor/skills/verify-webhook-inbox/SKILL.md).
+The study read the plugin from the installed Cursor copy, version `0.15.51`. This project keeps that plugin flow in the checkout: skills under [`.cursor/skills/`](.cursor/skills/), agents under [`.cursor/agents/`](.cursor/agents/), and the plugin guide under [`.cursor/docs/`](.cursor/docs/guide/README.md). The inbox verification skill remains [`verify-webhook-inbox`](.cursor/skills/verify-webhook-inbox/SKILL.md).
 
 ## Loop practiced here
 
 The next change follows one sequence. Agents that open this project follow the same loop in [`AGENTS.md`](AGENTS.md).
 
-1. Restate the goal. Use `/how`, `/why`, and `/teach` when the current code or the reason for a design is unclear.
+1. Restate the goal. Use `/how`, `/why`, `/teach`, and `/recall` when the current code, the reason for a design, or prior context is unclear.
 2. Name the data shape. Use `/architect` when the change crosses a function boundary. Write the tutorial before the API.
 3. For a bug, reproduce it on the current packaged jar with [`verify-webhook-inbox`](.cursor/skills/verify-webhook-inbox/SKILL.md) and keep the JSON.
 4. Write the failing unit or HTTP test first when that path is cheap. Run it and confirm it fails for the intended reason.
@@ -47,6 +47,7 @@ Read [pstack workflow examples](docs/workflow.md) for sequence diagrams of the f
 
 Each AI-development concern maps to a file in this project.
 
+- The plugin flow lives in this checkout. [`poteto-mode`](.cursor/skills/poteto-mode/SKILL.md) routes a task. [`how`](.cursor/skills/how/SKILL.md), [`why`](.cursor/skills/why/SKILL.md), [`teach`](.cursor/skills/teach/SKILL.md), and [`recall`](.cursor/skills/recall/SKILL.md) recover context. [`architect`](.cursor/skills/architect/SKILL.md) names the shape before code that crosses a function boundary. Nested skills under `pstack/.cursor/skills/` stay scoped to this project.
 - The verification skill is [`verify-webhook-inbox`](.cursor/skills/verify-webhook-inbox/SKILL.md). The CLI is `control-webhook-inbox`. The skill starts the packaged jar, drives HTTP, and writes JSON evidence under `artifacts/verify-webhook-inbox/`.
 - The Feature Map is [`features/README.md`](.cursor/skills/verify-webhook-inbox/features/README.md). It lists health, ingest, query, and rate limit from the user path. The same journeys are `health-up`, `health-down`, `ingest-create`, `ingest-duplicate`, `ingest-conflict`, `ingest-invalid-source`, `ingest-invalid-delivery`, `ingest-missing-delivery`, `ingest-invalid-body`, `ingest-dry-run`, `query-list`, `query-filter`, `query-get`, `query-missing`, `query-malformed`, `query-invalid-source`, `query-restart`, `limit-allow`, `limit-deny`, and `limit-duplicate-free`. [`scripts/ci-live-verify.py`](scripts/ci-live-verify.py) drives that map on the packaged jar.
 - The docs follow Diátaxis. Read the [inbox tutorial](README.md) to receive one webhook. Read [Verify a change](docs/howto-verify.md) to drive the live app. Look up routes in [HTTP reference](docs/reference.md). Read [Inbox design](docs/explanation.md) for the ingest rules. Read [pstack workflow examples](docs/workflow.md) for the Part 2 sequences.
