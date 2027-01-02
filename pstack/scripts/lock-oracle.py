@@ -121,6 +121,7 @@ FEATURE_LINKS = (
 WORKFLOW = "../.github/workflows/pstack.yml"
 WORKFLOW_MODES = ("static", "counts", "evidence")
 LIVE_SCRIPT = "scripts/ci-live-verify.py"
+BRING_UP = "scripts/bring-up-verify-env.py"
 LIVE_SCRIPT_TOKENS = (
     "health-up",
     "health-down",
@@ -159,7 +160,7 @@ LOOP_TOKENS = (
     "even when the unit test is green",
 )
 DOC_CONTRACT = {
-    "AGENTS.md": LOOP_TOKENS + ("verify-webhook-inbox", "packaged jar"),
+    "AGENTS.md": LOOP_TOKENS + ("verify-webhook-inbox", "packaged jar", BRING_UP),
     "STUDY.md": (
         "health-down",
         "ingest-conflict",
@@ -170,6 +171,7 @@ DOC_CONTRACT = {
         "query-invalid-source",
         "query-restart",
         LIVE_SCRIPT,
+        BRING_UP,
         RETIRED_TIMING,
         "retired",
     )
@@ -177,6 +179,7 @@ DOC_CONTRACT = {
     HOWTO: (
         "Feature Map",
         LIVE_SCRIPT,
+        BRING_UP,
         "health-down",
         "ingest-conflict",
         "ingest-missing-delivery",
@@ -190,12 +193,14 @@ DOC_CONTRACT = {
     "docs/reference.md": ("newest first", "409", "not `UP`", "not a UUID"),
     FEATURES + "README.md": (
         "ci-live-verify.py",
+        BRING_UP,
         "health-down",
         "query-restart",
         "query-malformed",
         "409",
         "X-Delivery-Id",
     ),
+    SKILL: (BRING_UP,),
 }
 
 EVIDENCE = "artifacts/verify-webhook-inbox/"
@@ -300,6 +305,12 @@ def check_docs() -> list[str]:
     return failures
 
 
+def check_bring_up() -> list[str]:
+    if not (PSTACK / BRING_UP).is_file():
+        return ["bring-up script is missing: %s" % BRING_UP]
+    return []
+
+
 def check_retired_timing() -> list[str]:
     failures = []
     for path in (SKILL, CLI):
@@ -316,6 +327,7 @@ def check_static() -> list[str]:
         + check_journeys()
         + check_live_script()
         + check_docs()
+        + check_bring_up()
         + check_retired_timing()
         + check_workflow()
     )
@@ -484,6 +496,9 @@ def weakenings() -> list[Weakening]:
         )
         for path in (SKILL, CLI)
     ]
+    cases.append(
+        Weakening("remove %s" % BRING_UP, BRING_UP, lambda _: None, "bring-up script is missing: %s" % BRING_UP)
+    )
     return cases
 
 

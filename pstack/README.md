@@ -6,16 +6,16 @@ You need JDK 25 to build, because Micronaut Maven Plugin 5.0.2 requires it. The 
 
 ## Start the app
 
-From `pstack/`, start MongoDB:
+From `pstack/`, bring up JDK 25, Docker, and MongoDB:
 
 ```bash
-docker compose up -d
+python3 scripts/bring-up-verify-env.py
+eval "$(python3 scripts/bring-up-verify-env.py --export)"
 ```
 
 Then start the inbox:
 
 ```bash
-export JAVA_HOME="$HOME/.sdkman/candidates/java/25.0.5.0+8-zulu"
 ./mvnw mn:run
 ```
 
