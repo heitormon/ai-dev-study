@@ -55,6 +55,14 @@ That script covers `health-up`, `health-down`, ingest including `ingest-conflict
 
 A maintain pass drives every named journey on the packaged jar. If a mapped behavior fails, report the regression. Do not weaken the Feature Map, drop a probe, or lower an oracle floor to make the pass succeed.
 
+GitHub Actions runs that pass once a day from [`.github/workflows/pstack-maintain.yml`](../../.github/workflows/pstack-maintain.yml), so the map does not depend on someone remembering. The scheduled job compares the Feature Map, the HTTP source, and the packaged jar:
+
+```bash
+python3 scripts/maintain-feature-map.py
+```
+
+The command fails on a mapped regression. `python3 scripts/maintain-feature-map.py --compare-only` checks the map against the HTTP source and `scripts/ci-live-verify.py` without driving the jar.
+
 ## Check the ingest race and retry property
 
 After a change to ingest or `MongoEventStore`, run:

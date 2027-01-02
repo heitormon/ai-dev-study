@@ -1,0 +1,73 @@
+name: pstack-maintain
+
+on:
+  schedule:
+    - cron: "0 9 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "pstack/**"
+      - ".github/workflows/pstack-maintain.yml"
+  pull_request:
+    paths:
+      - "pstack/**"
+      - ".github/workflows/pstack-maintain.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pstack-maintain-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: pstack
+
+jobs:
+  maintain:
+    name: Maintain
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check that the verification oracle is intact
+        run: python3 scripts/lock-oracle.py static
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+          cache-dependency-path: pstack/pom.xml
+
+      - name: Start MongoDB
+        run: |
+          docker compose up -d
+          for _ in $(seq 1 40); do
+            if docker compose exec -T mongo mongosh --quiet --eval 'db.runCommand({ ping: 1 }).ok' | grep -q 1; then
+              exit 0
+            fi
+            sleep 0.5
+          done
+          docker compose logs
+          exit 1
+
+      - name: Package the inbox
+        run: ./mvnw -B -DskipTests package
+
+      - name: Compare the Feature Map, code, and packaged jar
+        run: python3 scripts/maintain-feature-map.py
+
+      - name: Check live verification evidence
+        run: python3 scripts/lock-oracle.py evidence
+
+      - name: Upload live verification evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pstack-maintain-evidence
+          path: pstack/artifacts/verify-webhook-inbox/
+          if-no-files-found: error

@@ -26,3 +26,5 @@ Read these before you start:
 - How to verify a change: [`docs/howto-verify.md`](docs/howto-verify.md)
 - Verification skill: [`verify-webhook-inbox`](.cursor/skills/verify-webhook-inbox/SKILL.md)
 - Workflow sequences: [`docs/workflow.md`](docs/workflow.md)
+
+Feature Map maintenance runs once a day. After a product change, and on that daily pass, drive every named journey. A mapped regression is a failure. Do not weaken the Feature Map to make the pass succeed.

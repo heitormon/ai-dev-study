@@ -119,8 +119,20 @@ FEATURE_LINKS = (
 )
 
 WORKFLOW = "../.github/workflows/pstack.yml"
+MAINTAIN_WORKFLOW = "../.github/workflows/pstack-maintain.yml"
 WORKFLOW_MODES = ("static", "counts", "evidence")
 LIVE_SCRIPT = "scripts/ci-live-verify.py"
+MAINTAIN_SCRIPT = "scripts/maintain-feature-map.py"
+MAINTAIN_SCRIPT_TOKENS = (
+    "Feature Map",
+    "mapped regression",
+    "Do not weaken the Feature Map",
+    LIVE_SCRIPT,
+    "GET /health",
+    "POST /webhooks/{source}",
+    "GET /events",
+    "GET /events/{id}",
+)
 LIVE_SCRIPT_TOKENS = (
     "health-up",
     "health-down",
@@ -170,19 +182,24 @@ DOC_CONTRACT = {
         "query-invalid-source",
         "query-restart",
         LIVE_SCRIPT,
+        MAINTAIN_SCRIPT,
         RETIRED_TIMING,
         "retired",
+        "once a day",
     )
     + LOOP_TOKENS,
     HOWTO: (
         "Feature Map",
         LIVE_SCRIPT,
+        MAINTAIN_SCRIPT,
         "health-down",
         "ingest-conflict",
         "ingest-missing-delivery",
         "query-malformed",
         "query-restart",
         "Leave `GET /events` timing out of verification",
+        "once a day",
+        "mapped regression",
     )
     + LOOP_TOKENS,
     "docs/workflow.md": LOOP_TOKENS,
@@ -190,11 +207,13 @@ DOC_CONTRACT = {
     "docs/reference.md": ("newest first", "409", "not `UP`", "not a UUID"),
     FEATURES + "README.md": (
         "ci-live-verify.py",
+        MAINTAIN_SCRIPT,
         "health-down",
         "query-restart",
         "query-malformed",
         "409",
         "X-Delivery-Id",
+        "once a day",
     ),
 }
 
@@ -271,6 +290,15 @@ def live_verify_step() -> re.Pattern[str]:
     return re.compile(r"^ *(?:- )?run: python3 scripts/ci-live-verify\.py *$", re.MULTILINE)
 
 
+def maintain_step() -> re.Pattern[str]:
+    return re.compile(r"^ *(?:- )?run: python3 scripts/maintain-feature-map\.py *$", re.MULTILINE)
+
+
+def daily_schedule() -> re.Pattern[str]:
+    """A five-field cron whose day, month, and weekday are wildcards runs once a day."""
+    return re.compile(r"""^ *(?:- )?cron: *['"]?[0-9*,/-]+ [0-9*,/-]+ \* \* \*['"]? *$""", re.MULTILINE)
+
+
 def check_workflow() -> list[str]:
     text = read(WORKFLOW)
     failures = [
@@ -283,11 +311,34 @@ def check_workflow() -> list[str]:
     return failures
 
 
+def check_maintain_workflow() -> list[str]:
+    text = read(MAINTAIN_WORKFLOW)
+    failures = []
+    if "schedule:" not in text:
+        failures.append(".github/workflows/pstack-maintain.yml no longer runs on a schedule")
+    if not daily_schedule().search(text):
+        failures.append(".github/workflows/pstack-maintain.yml no longer runs once a day")
+    if not maintain_step().search(text):
+        failures.append(".github/workflows/pstack-maintain.yml no longer runs: python3 scripts/maintain-feature-map.py")
+    return failures
+
+
 def check_live_script() -> list[str]:
     text = read(LIVE_SCRIPT)
     return [
         "%s no longer drives %s" % (LIVE_SCRIPT, token)
         for token in LIVE_SCRIPT_TOKENS
+        if token not in text
+    ]
+
+
+def check_maintain_script() -> list[str]:
+    if not (PSTACK / MAINTAIN_SCRIPT).is_file():
+        return ["%s is missing" % MAINTAIN_SCRIPT]
+    text = read(MAINTAIN_SCRIPT)
+    return [
+        "%s no longer names %s" % (MAINTAIN_SCRIPT, token)
+        for token in MAINTAIN_SCRIPT_TOKENS
         if token not in text
     ]
 
@@ -318,6 +369,8 @@ def check_static() -> list[str]:
         + check_docs()
         + check_retired_timing()
         + check_workflow()
+        + check_maintain_workflow()
+        + check_maintain_script()
     )
 
 
@@ -456,6 +509,47 @@ def weakenings() -> list[Weakening]:
             "no longer runs: python3 scripts/ci-live-verify.py",
         )
     )
+    cases += [
+        Weakening(
+            "drop the daily schedule",
+            MAINTAIN_WORKFLOW,
+            without("schedule:"),
+            "no longer runs on a schedule",
+        ),
+        Weakening(
+            "drop the daily cron",
+            MAINTAIN_WORKFLOW,
+            lambda text: daily_schedule().sub("", text),
+            "no longer runs once a day",
+        ),
+        Weakening(
+            "drop maintain from the scheduled workflow",
+            MAINTAIN_WORKFLOW,
+            lambda text: maintain_step().sub("", text),
+            "no longer runs: python3 scripts/maintain-feature-map.py",
+        ),
+        Weakening(
+            "remove the maintain workflow",
+            MAINTAIN_WORKFLOW,
+            lambda _: None,
+            "no longer runs on a schedule",
+        ),
+        Weakening(
+            "remove the maintain script",
+            MAINTAIN_SCRIPT,
+            lambda _: None,
+            "%s is missing" % MAINTAIN_SCRIPT,
+        ),
+    ]
+    cases += [
+        Weakening(
+            "remove %s from the maintain script" % token,
+            MAINTAIN_SCRIPT,
+            without(token),
+            "%s no longer names %s" % (MAINTAIN_SCRIPT, token),
+        )
+        for token in MAINTAIN_SCRIPT_TOKENS
+    ]
     cases += [
         Weakening(
             "remove %s from the live script" % token,

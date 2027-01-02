@@ -73,7 +73,7 @@ The status line is `HTTP/1.1 200`. The `id` is the same as the first response. T
 
 ## Next
 
-- To drive the running app from a script, read [Verify a change](docs/howto-verify.md).
+- To drive the running app from a script, read [Verify a change](docs/howto-verify.md). That guide also covers the daily Feature Map maintenance pass.
 - For every route, header, and status code, read [HTTP reference](docs/reference.md).
 - For why ingest is idempotent and rate limited, read [Inbox design](docs/explanation.md).
 - For the four Part 2 workflow sequences, read [pstack workflow examples](docs/workflow.md).
