@@ -74,7 +74,7 @@ Work from this directory. The Maven wrapper and the verification CLI live here.
 
 1. Read this map.
 2. Run the [inbox tutorial](README.md).
-3. Start Docker. Run `./mvnw verify` with JDK 25. [Verify a change](docs/howto-verify.md) lists the expected test counts.
+3. Run `python3 scripts/bring-up-verify-env.py`. Then run `./mvnw verify` with JDK 25. [Verify a change](docs/howto-verify.md) lists the expected test counts.
 4. Drive the verification CLI from [Verify a change](docs/howto-verify.md).
 5. Read the [Feature Map](.cursor/skills/verify-webhook-inbox/features/README.md).
 

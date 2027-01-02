@@ -17,10 +17,11 @@ When a cheap unit or HTTP test does not exist, use the closest executable check 
 
 ## Run the automated suite
 
-Docker must be running. Testcontainers starts MongoDB for the store tests and for `InboxApiIT`.
+Bring up JDK 25, Docker, and MongoDB first. Testcontainers starts MongoDB for the store tests and for `InboxApiIT`.
 
 ```bash
-export JAVA_HOME="$HOME/.sdkman/candidates/java/25.0.5.0+8-zulu"
+python3 scripts/bring-up-verify-env.py
+eval "$(python3 scripts/bring-up-verify-env.py --export)"
 ./mvnw test
 ./mvnw verify
 ```
@@ -29,11 +30,11 @@ export JAVA_HOME="$HOME/.sdkman/candidates/java/25.0.5.0+8-zulu"
 
 ## Drive the live app
 
-Start MongoDB, build once, then use the verification CLI:
+Bring up JDK 25, Docker, and MongoDB, build once, then use the verification CLI:
 
 ```bash
-docker compose up -d
-export JAVA_HOME="$HOME/.sdkman/candidates/java/25.0.5.0+8-zulu"
+python3 scripts/bring-up-verify-env.py
+eval "$(python3 scripts/bring-up-verify-env.py --export)"
 ./mvnw -DskipTests package
 python3 .cursor/skills/verify-webhook-inbox/control-webhook-inbox launch
 python3 .cursor/skills/verify-webhook-inbox/control-webhook-inbox doctor

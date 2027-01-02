@@ -22,6 +22,7 @@ When a cheap unit or HTTP test does not exist, use the closest executable check 
 
 Read these before you start:
 
+- Bring up JDK 25, Docker, and Mongo: `python3 scripts/bring-up-verify-env.py`
 - Study map and lessons: [`STUDY.md`](STUDY.md)
 - How to verify a change: [`docs/howto-verify.md`](docs/howto-verify.md)
 - Verification skill: [`verify-webhook-inbox`](.cursor/skills/verify-webhook-inbox/SKILL.md)

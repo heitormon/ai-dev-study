@@ -160,7 +160,7 @@ def cmd_launch(args) -> None:
     if not mongo_reachable(mongo_host, mongo_port):
         die(
             "Mongo is not reachable at %s:%s." % (mongo_host, mongo_port),
-            "Start Mongo with: docker compose up -d",
+            "Start Mongo with: python3 scripts/bring-up-verify-env.py",
         )
     env = os.environ.copy()
     env["MICRONAUT_SERVER_PORT"] = str(port)

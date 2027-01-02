@@ -13,10 +13,11 @@ Read [features/README.md](features/README.md) before driving a feature.
 
 ## Launch
 
-Build once per checkout change:
+Bring up JDK 25, Docker, and MongoDB, then build once per checkout change:
 
 ```bash
-export JAVA_HOME="$HOME/.sdkman/candidates/java/25.0.5.0+8-zulu"
+python3 scripts/bring-up-verify-env.py
+eval "$(python3 scripts/bring-up-verify-env.py --export)"
 ./mvnw -DskipTests package
 ```
 
@@ -26,7 +27,7 @@ Start an isolated instance:
 python3 .cursor/skills/verify-webhook-inbox/control-webhook-inbox launch
 ```
 
-Ready means `GET /health` returns `"status":"UP"`. Launch writes `artifacts/verify-webhook-inbox/state.json` with pid, port, base URL, and database name. Each launch uses its own MongoDB database, named `inbox_verify_<runId>`, through `MONGODB_URI`. MongoDB must already be reachable. Start it with `docker compose up -d`.
+Ready means `GET /health` returns `"status":"UP"`. Launch writes `artifacts/verify-webhook-inbox/state.json` with pid, port, base URL, and database name. Each launch uses its own MongoDB database, named `inbox_verify_<runId>`, through `MONGODB_URI`. MongoDB must already be reachable. Start JDK 25, Docker, and MongoDB with `python3 scripts/bring-up-verify-env.py`.
 
 Do not drive an instance this run did not start. Two launches need two databases. The CLI refuses a second launch while the recorded pid is alive.
 

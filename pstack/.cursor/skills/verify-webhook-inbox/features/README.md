@@ -6,8 +6,8 @@ The Feature Map, [`scripts/ci-live-verify.py`](../../../../scripts/ci-live-verif
 
 ## Baseline preconditions
 
+- Bring up JDK 25, Docker, and MongoDB with `python3 scripts/bring-up-verify-env.py`.
 - Build with `./mvnw -DskipTests package` on JDK 25.
-- Start MongoDB with `docker compose up -d`.
 - Launch with `python3 .cursor/skills/verify-webhook-inbox/control-webhook-inbox launch`.
 - Run `doctor` and require `"ok": true`.
 - Drive only the instance recorded in `artifacts/verify-webhook-inbox/state.json`.
