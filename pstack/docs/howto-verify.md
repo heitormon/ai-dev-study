@@ -51,7 +51,7 @@ Drive every journey named in the [Feature Map](../.cursor/skills/verify-webhook-
 python3 scripts/ci-live-verify.py
 ```
 
-That script covers `health-up`, `health-down`, ingest including `ingest-conflict`, `ingest-missing-delivery`, and `ingest-invalid-body`, `query-list` with two timestamps, `query-malformed`, `query-invalid-source`, `query-restart`, and the rate-limit journeys.
+That script covers `health-up`, `health-down`, ingest including `ingest-conflict`, `ingest-missing-delivery`, and `ingest-invalid-body`, `query-list` with two timestamps, `query-malformed`, `query-invalid-source`, `query-restart`, and the rate-limit journeys. On push to `main`, Deliver downloads the jar Verify uploaded and runs the same script on the delivered jar.
 
 A maintain pass drives every named journey on the packaged jar. If a mapped behavior fails, report the regression. Do not weaken the Feature Map, drop a probe, or lower an oracle floor to make the pass succeed.
 
@@ -73,7 +73,7 @@ python3 scripts/lock-oracle.py
 
 The lock fails when the checks in this guide get weaker. Its registry, at the top of `scripts/lock-oracle.py`, holds the test count floors, the required test classes, the path-traversal probe, the Feature Map journeys, the live-script tokens, the documented journey names, and the required evidence files. The suite may grow past the floors.
 
-- `static` reads the files. CI runs it before the tests. It also fails when `AGENTS.md`, `STUDY.md`, this guide, or `docs/workflow.md` drop the change-sequence tokens.
+- `static` reads the files. CI runs it before the tests. It also fails when `AGENTS.md`, `STUDY.md`, this guide, or `docs/workflow.md` drop the change-sequence tokens. It fails when Deliver stops driving the Feature Map on the delivered jar.
 - `counts` reads the reports from `./mvnw verify`. Skipped tests do not count.
 - `evidence` checks the proof files after the live run.
 - `prove` weakens a copy of the project in each way the registry covers, and requires `static` to reject every one. Run it after you change the lock.

@@ -2,7 +2,7 @@
 
 This directory is the maintained source for verifying the user-facing HTTP behavior of the webhook inbox. Read this index, then use the matching feature file.
 
-The Feature Map, [`scripts/ci-live-verify.py`](../../../../scripts/ci-live-verify.py), and the docs name the same journeys. Drive every named sub-feature. CI runs that script against the packaged jar.
+The Feature Map, [`scripts/ci-live-verify.py`](../../../../scripts/ci-live-verify.py), and the docs name the same journeys. Drive every named sub-feature. CI runs that script against the packaged jar. On push to `main`, Deliver runs it again on the delivered jar.
 
 ## Baseline preconditions
 

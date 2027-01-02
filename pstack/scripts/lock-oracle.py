@@ -4,6 +4,7 @@
 The registry is the contract. Counts are floors, so the suite may grow.
 Lowering an entry here is a contract change and needs its own review.
 The retired `measure-list` command must stay out of the verification skill and CLI.
+Deliver must drive the same Feature Map as Verify, on the delivered jar.
 """
 
 from __future__ import annotations
@@ -120,6 +121,20 @@ FEATURE_LINKS = (
 
 WORKFLOW = "../.github/workflows/pstack.yml"
 WORKFLOW_MODES = ("static", "counts", "evidence")
+LIVE_VERIFY_RUNS = 2
+DELIVER_JOB = "cd"
+DELIVER_TOKENS = (
+    "actions/checkout@",
+    "actions/download-artifact@",
+    "name: pstack-inbox",
+    "docker compose up -d",
+    "python3 scripts/ci-live-verify.py",
+    "python3 scripts/lock-oracle.py evidence",
+)
+DELIVER_FORBIDDEN = (
+    "./mvnw",
+    "Smoke the delivered jar",
+)
 LIVE_SCRIPT = "scripts/ci-live-verify.py"
 LIVE_SCRIPT_TOKENS = (
     "health-up",
@@ -170,6 +185,7 @@ DOC_CONTRACT = {
         "query-invalid-source",
         "query-restart",
         LIVE_SCRIPT,
+        "delivered jar",
         RETIRED_TIMING,
         "retired",
     )
@@ -177,6 +193,7 @@ DOC_CONTRACT = {
     HOWTO: (
         "Feature Map",
         LIVE_SCRIPT,
+        "delivered jar",
         "health-down",
         "ingest-conflict",
         "ingest-missing-delivery",
@@ -190,6 +207,7 @@ DOC_CONTRACT = {
     "docs/reference.md": ("newest first", "409", "not `UP`", "not a UUID"),
     FEATURES + "README.md": (
         "ci-live-verify.py",
+        "delivered jar",
         "health-down",
         "query-restart",
         "query-malformed",
@@ -271,6 +289,32 @@ def live_verify_step() -> re.Pattern[str]:
     return re.compile(r"^ *(?:- )?run: python3 scripts/ci-live-verify\.py *$", re.MULTILINE)
 
 
+def job_block(text: str, job: str) -> str:
+    match = re.search(
+        r"^  %s:\n(.*?)(?=^  [A-Za-z0-9_-]+:|\Z)" % re.escape(job),
+        text,
+        re.MULTILINE | re.DOTALL,
+    )
+    return match.group(0) if match else ""
+
+
+def check_deliver_job(text: str) -> list[str]:
+    block = job_block(text, DELIVER_JOB)
+    if not block:
+        return [".github/workflows/pstack.yml no longer defines the Deliver job"]
+    failures = [
+        ".github/workflows/pstack.yml Deliver job no longer runs: %s" % token
+        for token in DELIVER_TOKENS
+        if token not in block
+    ]
+    failures += [
+        ".github/workflows/pstack.yml Deliver job still contains %s" % token
+        for token in DELIVER_FORBIDDEN
+        if token in block
+    ]
+    return failures
+
+
 def check_workflow() -> list[str]:
     text = read(WORKFLOW)
     failures = [
@@ -278,9 +322,11 @@ def check_workflow() -> list[str]:
         for mode in WORKFLOW_MODES
         if not workflow_step(mode).search(text)
     ]
-    if not live_verify_step().search(text):
+    if len(live_verify_step().findall(text)) < LIVE_VERIFY_RUNS:
         failures.append(".github/workflows/pstack.yml no longer runs: python3 scripts/ci-live-verify.py")
-    return failures
+    if len(workflow_step("evidence").findall(text)) < LIVE_VERIFY_RUNS:
+        failures.append(".github/workflows/pstack.yml no longer runs: python3 scripts/lock-oracle.py evidence")
+    return failures + check_deliver_job(text)
 
 
 def check_live_script() -> list[str]:
@@ -456,6 +502,44 @@ def weakenings() -> list[Weakening]:
             "no longer runs: python3 scripts/ci-live-verify.py",
         )
     )
+    cases.append(
+        Weakening(
+            "drop one live verify run from the workflow",
+            WORKFLOW,
+            lambda text: live_verify_step().sub("", text, count=1),
+            "no longer runs: python3 scripts/ci-live-verify.py",
+        )
+    )
+    cases.append(
+        Weakening(
+            "drop one evidence check from the workflow",
+            WORKFLOW,
+            lambda text: workflow_step("evidence").sub("", text, count=1),
+            "no longer runs: python3 scripts/lock-oracle.py evidence",
+        )
+    )
+    cases += [
+        Weakening(
+            "remove %s from the Deliver job" % token,
+            WORKFLOW,
+            lambda text, token=token: text.replace(job_block(text, DELIVER_JOB), job_block(text, DELIVER_JOB).replace(token, ""), 1),
+            "Deliver job no longer runs: %s" % token,
+        )
+        for token in DELIVER_TOKENS
+    ]
+    cases += [
+        Weakening(
+            "restore %s in the Deliver job" % token,
+            WORKFLOW,
+            lambda text, token=token: text.replace(
+                job_block(text, DELIVER_JOB),
+                job_block(text, DELIVER_JOB) + "      - run: %s\n" % token,
+                1,
+            ),
+            "Deliver job still contains %s" % token,
+        )
+        for token in DELIVER_FORBIDDEN
+    ]
     cases += [
         Weakening(
             "remove %s from the live script" % token,
