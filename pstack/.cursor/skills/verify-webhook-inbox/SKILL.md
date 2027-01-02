@@ -61,7 +61,7 @@ Restart keeps the MongoDB database: read `runId` from `state.json`, run `cleanup
 
 Health DOWN needs MongoDB stopped. `health` waits up to 40 seconds, because the MongoDB driver can take about 30 seconds to report the outage.
 
-Use the feature files for the full journeys. Drive every named sub-feature. `python3 scripts/ci-live-verify.py` executes that same map.
+Use the feature files for the full journeys. Drive every named sub-feature. `python3 scripts/ci-live-verify.py` executes that same map. `python3 scripts/maintain-feature-map.py` compares the Feature Map, the HTTP source, and the packaged jar, and fails on a mapped regression.
 
 ## Evidence
 
